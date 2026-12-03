@@ -32,8 +32,9 @@ logger = logging.getLogger(__name__)
 # never returns: the JavaScript promise never settles, the Browse button stays
 # disabled, and no dialog is ever shown. The picker below shows NSOpenPanel
 # itself, in-process, with bounded waits, so a failure is reported instead of
-# hanging. Only when AppKit cannot be used does it fall back to the two
-# mechanisms below, and finally to pywebview's own dialog.
+# hanging. Windows and Linux keep pywebview's dialog; macOS uses this panel
+# first, then AppleScript, and reports an error instead of risking the
+# timeout-free dialog.
 _MAC_PANEL_START_TIMEOUT = 5.0
 _MAC_PANEL_WAIT_TIMEOUT = 900.0
 
@@ -79,6 +80,14 @@ def _app_version() -> str:
         return "1.1.2"
 
 
+def _panel_is_visible(panel: Any) -> bool:
+    """Whether a panel that raised is actually on screen."""
+    try:
+        return bool(panel.isVisible())
+    except Exception:  # pragma: no cover - defensive
+        return False
+
+
 def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
     """Show the system folder panel in this process.
 
@@ -99,10 +108,16 @@ def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
 
     started = threading.Event()
     finished = threading.Event()
+    cancelled = threading.Event()
     state: dict[str, Any] = {"path": None, "shown": False}
 
     def show_panel() -> None:
         started.set()
+        if cancelled.is_set():
+            # The caller already fell back after the start timeout; a queued
+            # callback must not open a second panel behind the first one.
+            finished.set()
+            return
         try:
             app = AppKit.NSApplication.sharedApplication()
             running = AppKit.NSRunningApplication.currentApplication()
@@ -125,10 +140,16 @@ def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
             accepted = getattr(
                 AppKit, "NSModalResponseOK", AppKit.NSFileHandlingPanelOKButton
             )
-            # From here on a failure is reported as a cancel: the user may
-            # already be looking at the panel, so a second one must not open.
+            try:
+                response = panel.runModal()
+            except Exception:
+                logger.exception("The macOS folder panel could not be presented")
+                # If it is on screen the user is looking at it, so report a
+                # cancel; if it never appeared, let the next chooser run.
+                state["shown"] = _panel_is_visible(panel)
+                return
             state["shown"] = True
-            if panel.runModal() == accepted:
+            if response == accepted:
                 url = panel.URL()
                 path = url.path() if url is not None else None
                 if path:
@@ -147,6 +168,7 @@ def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
             logger.exception("Could not schedule the macOS folder panel")
             return (False, None)
         if not started.wait(_MAC_PANEL_START_TIMEOUT):
+            cancelled.set()
             logger.warning(
                 "The macOS folder panel did not start within %.0f seconds",
                 _MAC_PANEL_START_TIMEOUT,
@@ -236,7 +258,8 @@ class DesktopBridge:
         """Run the system folder chooser through osascript.
 
         Returns ``""`` when the user cancels and ``None`` when the chooser could
-        not run, so the caller can fall back to the webview dialog.
+        not run, so the caller can report the failure instead of opening a
+        second panel.
         """
         try:
             completed = subprocess.run(

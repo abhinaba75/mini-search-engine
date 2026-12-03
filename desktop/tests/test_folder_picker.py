@@ -28,9 +28,14 @@ class FakeWindow:
 class FakePanel:
     """Stands in for AppKit.NSOpenPanel."""
 
-    def __init__(self, accepted: bool, path: str = "") -> None:
+    def __init__(
+        self, accepted: bool, path: str = "", *, fail_modal: bool = False
+    ) -> None:
         self.accepted = accepted
         self.path = path
+        self.fail_modal = fail_modal
+        self.run_modal_calls = 0
+        self.visible = False
         self.flags: dict[str, bool] = {}
         self.directory: str | None = None
         self.title: str | None = None
@@ -61,7 +66,13 @@ class FakePanel:
         self.directory = value.path() if value is not None else None
 
     def runModal(self) -> int:
+        self.run_modal_calls += 1
+        if self.fail_modal:
+            raise RuntimeError("the panel could not be presented")
         return 1 if self.accepted else 0
+
+    def isVisible(self) -> bool:
+        return self.visible
 
     def URL(self):
         return _FakeURL(self.path) if self.accepted else None
@@ -75,8 +86,19 @@ class _FakeURL:
         return self._path
 
 
-def install_fake_appkit(monkeypatch, panel: FakePanel, activated: list, *, schedule: bool = True):
-    """Install minimal AppKit/Foundation/PyObjCTools modules for the panel glue."""
+def install_fake_appkit(
+    monkeypatch,
+    panel: FakePanel,
+    activated: list,
+    *,
+    schedule: bool = True,
+    queue: list | None = None,
+):
+    """Install minimal AppKit/Foundation/PyObjCTools modules for the panel glue.
+
+    ``schedule`` runs a scheduled callback immediately, ``queue`` stores it so a
+    test can run it late, and both record every scheduling request.
+    """
     appkit = types.ModuleType("AppKit")
     appkit.NSApplicationActivateIgnoringOtherApps = 2
     appkit.NSFileHandlingPanelOKButton = 1
@@ -114,17 +136,26 @@ def install_fake_appkit(monkeypatch, panel: FakePanel, activated: list, *, sched
     foundation = types.ModuleType("Foundation")
     foundation.NSURL = types.SimpleNamespace(fileURLWithPath_=_FakeURL)
 
+    calls: list = []
+
+    def call_after(func, *args):
+        calls.append(func)
+        if schedule:
+            func(*args)
+        elif queue is not None:
+            queue.append((func, args))
+
     pyobjc = types.ModuleType("PyObjCTools")
     apphelper = types.ModuleType("PyObjCTools.AppHelper")
-    apphelper.callAfter = (
-        (lambda func, *args: func(*args)) if schedule else (lambda *args, **kwargs: None)
-    )
+    apphelper.callAfter = call_after
+    apphelper.calls = calls
     pyobjc.AppHelper = apphelper
 
     monkeypatch.setitem(sys.modules, "AppKit", appkit)
     monkeypatch.setitem(sys.modules, "Foundation", foundation)
     monkeypatch.setitem(sys.modules, "PyObjCTools", pyobjc)
     monkeypatch.setitem(sys.modules, "PyObjCTools.AppHelper", apphelper)
+    return apphelper
 
 
 def make_bridge(tmp_path: Path, window: FakeWindow | None = None) -> DesktopBridge:
@@ -171,6 +202,18 @@ def test_native_panel_sets_folder_options_and_returns_the_path(tmp_path: Path, m
     assert activated == [2]
 
 
+def test_panel_is_marshaled_to_the_main_thread(tmp_path: Path, monkeypatch) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    panel = FakePanel(accepted=True, path=str(folder))
+    helper = install_fake_appkit(monkeypatch, panel, [])
+
+    assert bridge_module._show_macos_open_panel(str(tmp_path)) == (True, str(folder))
+    # NSThread.isMainThread() is False in the fake, so the only way the panel
+    # could have run is through the scheduled main-thread callback.
+    assert len(helper.calls) == 1
+
+
 def test_native_panel_cancel_is_handled_without_a_path(tmp_path: Path, monkeypatch) -> None:
     panel = FakePanel(accepted=False)
     install_fake_appkit(monkeypatch, panel, [])
@@ -212,6 +255,29 @@ def test_native_panel_failure_before_it_appears_is_not_a_cancel(
 def test_native_panel_without_appkit_is_unavailable(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setitem(sys.modules, "AppKit", None)
     assert bridge_module._show_macos_open_panel(str(tmp_path)) == (False, None)
+
+
+def test_a_panel_that_cannot_be_presented_is_unavailable(
+    tmp_path: Path, monkeypatch
+) -> None:
+    panel = FakePanel(accepted=False, fail_modal=True)
+    install_fake_appkit(monkeypatch, panel, [])
+
+    assert bridge_module._show_macos_open_panel(str(tmp_path)) == (False, None)
+
+
+def test_a_late_panel_does_not_open_after_the_start_timeout(
+    tmp_path: Path, monkeypatch
+) -> None:
+    panel = FakePanel(accepted=True, path=str(tmp_path))
+    queue: list = []
+    install_fake_appkit(monkeypatch, panel, [], schedule=False, queue=queue)
+    monkeypatch.setattr(bridge_module, "_MAC_PANEL_START_TIMEOUT", 0.05)
+
+    assert bridge_module._show_macos_open_panel(str(tmp_path)) == (False, None)
+    for func, args in queue:
+        func(*args)  # the main loop unblocks after the fallback already opened
+    assert panel.run_modal_calls == 0
 
 
 # ------------------------------------------------------------------- bridge flow
