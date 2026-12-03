@@ -36,9 +36,10 @@ python -m desktop.app
 The desktop shell adds a native folder picker, native note actions, a
 single-instance guard, per-user data, a per-launch session token and a
 `--self-test` that runs without a display. Packaging and the four-runner CI
-matrix are documented in [`desktop/README.md`](desktop/README.md). The
-portable artifacts are built on their native runners; this checkout does not
-contain a signed installer.
+matrix are documented in [`desktop/README.md`](desktop/README.md). Prebuilt
+archives for every platform are attached to the
+[latest release](https://github.com/abhinaba75/mini-search-engine/releases);
+they are unsigned, so verify them against `SHA256SUMS.txt` before running.
 
 ## Why this design
 
