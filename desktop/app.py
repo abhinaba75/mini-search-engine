@@ -38,7 +38,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--self-test", action="store_true", help="start, probe, and stop without a window")
     parser.add_argument("--data-dir", help="portable data directory override")
     parser.add_argument("--debug", action="store_true", help="verbose desktop logging")
-    parser.add_argument("--version", action="version", version="MiniSearch 1.0.0")
+    parser.add_argument("--version", action="version", version="MiniSearch 1.1.1")
     return parser.parse_args(argv)
 
 
@@ -112,7 +112,7 @@ def run_desktop(args: argparse.Namespace, paths: DesktopPaths) -> int:
             sample_source=demo_notes_dir(),
             data_dir=paths.data_dir,
             log_path=paths.log_path,
-            app_version="1.0.0",
+            app_version="1.1.1",
         )
         # Create the About window before the event loop. A native menu callback
         # can then simply show it; create_window() after start() is not reliably
