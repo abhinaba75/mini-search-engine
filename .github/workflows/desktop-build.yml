@@ -98,3 +98,39 @@ jobs:
             dist/*.dmg
             dist/SHA256SUMS.txt
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Collect installers and checksums
+        run: |
+          mkdir -p release
+          find release-assets -type f \( -name '*.zip' -o -name '*.dmg' \) -exec cp {} release/ \;
+          cd release
+          find . -maxdepth 1 -type f -name 'MiniSearch-*' -print0 \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MiniSearch ${{ github.ref_name }}
+          body: |
+            Portable builds for macOS (Apple silicon and Intel), Windows x64 and
+            Linux x86_64.
+
+            The executables are unsigned, so macOS Gatekeeper or Windows
+            SmartScreen may warn on first launch. Verify each archive against
+            `SHA256SUMS.txt` before running it.
+          files: release/*
+          fail_on_unmatched_files: true
