@@ -1,0 +1,2 @@
+Real folders contain empty files, binary exports, broken links and unreadable
+notes. MiniSearch skips them one by one and explains every skip in Folder Health.

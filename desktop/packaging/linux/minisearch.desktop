@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MiniSearch
+Comment=Local, explainable search over your notes
+Exec=MiniSearch
+Icon=minisearch
+Terminal=false
+Categories=Utility;Office;
+Keywords=search;notes;markdown;local;
+StartupNotify=true

@@ -1,0 +1,11 @@
+# Install the core project first: pip install -e .
+pywebview>=5.1,<7
+platformdirs>=4.2
+
+# Native webview backend on Linux. The extra installs QtPy and PySide6, which
+# bundles Qt WebEngine; GTK relies on the host's WebKitGTK and is only a fallback.
+pywebview[pyside6]>=5.1,<7; sys_platform == "linux"
+
+# Packaging. macOS uses py2app, Windows/Linux use PyInstaller.
+pyinstaller>=6.3; sys_platform != "darwin"
+py2app>=0.28; sys_platform == "darwin"

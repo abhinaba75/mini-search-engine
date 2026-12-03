@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MiniSearch">
+  <rect width="512" height="512" rx="112" fill="#0f5c4d"/>
+  <circle cx="224" cy="224" r="98" fill="none" stroke="#fbfaf5" stroke-width="36"/>
+  <path d="m296 296 80 80" fill="none" stroke="#fbfaf5" stroke-width="36" stroke-linecap="round"/>
+  <path d="M164 250h120" stroke="#e8c15a" stroke-width="28" stroke-linecap="round"/>
+</svg>

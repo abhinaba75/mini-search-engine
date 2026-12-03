@@ -1,0 +1,1 @@
+A literal <script>alert("not executed")</script> in a note. Snippet text is escaped before <mark> is added.
