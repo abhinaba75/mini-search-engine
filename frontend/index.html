@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4f1e9">
+  <meta name="description" content="Local full-text search over your notes, ranked with explainable BM25.">
+  <title>MiniSearch — local note search</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f5c4d'/%3E%3Ccircle cx='14' cy='14' r='5.5' fill='none' stroke='%23fbfaf5' stroke-width='2.4'/%3E%3Cpath d='m18.5 18.5 4.5 4.5' stroke='%23fbfaf5' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+            <circle cx="10.8" cy="10.8" r="6.4"></circle>
+            <path d="m19.6 19.6-4.1-4.1"></path>
+          </svg>
+        </span>
+        <h1 class="brand-word">MiniSearch</h1>
+        <span class="brand-tag">Local</span>
+      </div>
+
+      <p id="topbar-folder" class="topbar-folder" title="No folder indexed">No folder indexed</p>
+
+      <div class="topbar-actions">
+        <label class="switch" for="watcher-toggle" title="Re-index automatically when files change">
+          <input class="switch-input" type="checkbox" id="watcher-toggle" role="switch" aria-label="Watch folder">
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="switch-text"><span class="switch-text-long">Watch folder</span><span class="switch-text-short">Watch</span></span>
+        </label>
+        <a class="docs-link" href="/docs" target="_blank" rel="noreferrer" aria-label="API docs">
+          <span>API docs</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7"></path>
+            <path d="M8 7h9v9"></path>
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar" aria-label="Library and search help">
+        <section class="rail-block" aria-labelledby="library-heading">
+          <div class="rail-head">
+            <h2 id="library-heading">Library</h2>
+            <span id="library-state" class="library-state" data-state="empty">Not indexed</span>
+          </div>
+
+          <form id="index-form" class="index-form" autocomplete="off">
+            <label class="field-label" for="folder-input">Notes folder</label>
+            <div class="field folder-field">
+              <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path>
+              </svg>
+              <input id="folder-input" name="folder" type="text" spellcheck="false" autocapitalize="off"
+                     placeholder="/path/to/your/notes">
+              <button id="pick-folder-btn" class="field-action" type="button" hidden aria-label="Browse for a notes folder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path>
+                </svg>
+                <span class="field-action-label">Browse</span>
+              </button>
+            </div>
+            <button id="index-btn" class="btn btn-primary btn-block" type="submit">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 19h16"></path>
+              </svg>
+              <span id="index-btn-label">Index folder</span>
+            </button>
+            <button id="sample-folder-btn" class="btn btn-secondary btn-block" type="button" hidden>
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 4.5h9l5 5v10H5z"></path><path d="M14 4.5v5h5"></path><path d="M8.5 14h7"></path>
+              </svg>
+              <span id="sample-folder-label">Try sample notes</span>
+            </button>
+          </form>
+
+          <button id="health-badge" class="health-badge" type="button" hidden
+                  aria-haspopup="dialog" aria-controls="drawer" title="Open folder health">
+            <span class="health-dot" aria-hidden="true"></span>
+            <span class="health-copy">
+              <strong id="health-text">0 notes</strong>
+              <span>Folder health</span>
+            </span>
+            <svg class="health-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 6 6 6-6 6"></path>
+            </svg>
+          </button>
+
+          <p id="index-summary" class="index-summary" hidden></p>
+
+          <dl id="library-metrics" class="metrics" hidden>
+            <div>
+              <dt>Notes</dt>
+              <dd id="stat-notes">—</dd>
+            </div>
+            <div>
+              <dt>Skipped</dt>
+              <dd id="stat-skipped">—</dd>
+            </div>
+            <div>
+              <dt>Tokens</dt>
+              <dd id="stat-tokens">—</dd>
+            </div>
+            <div>
+              <dt>Index time</dt>
+              <dd id="stat-duration">—</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="rail-block rail-help" aria-labelledby="syntax-title">
+          <div class="rail-head">
+            <h2 id="syntax-title">Search help</h2>
+          </div>
+          <dl class="syntax-list">
+            <div>
+              <dt><code>word</code></dt>
+              <dd>Any term</dd>
+            </div>
+            <div>
+              <dt><code>"exact phrase"</code></dt>
+              <dd>Positional match</dd>
+            </div>
+            <div>
+              <dt><code>-draft</code></dt>
+              <dd>Exclude a term</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="rail-foot">
+          <div class="privacy-note">
+            <span class="privacy-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5.5" y="10.5" width="13" height="9" rx="2"></rect>
+                <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+              </svg>
+            </span>
+            <p><strong>Private by design.</strong> Files are read and ranked on this machine. Nothing is uploaded.</p>
+          </div>
+          <div class="rail-shortcuts">
+            <span><kbd>/</kbd> Focus search</span>
+            <span><kbd>Esc</kbd> Close panel</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace" id="main-content" tabindex="-1">
+        <header class="workspace-head">
+          <div>
+            <p class="eyebrow">Local index</p>
+            <h2 id="search-heading">Search your notes</h2>
+            <p id="workspace-corpus" class="workspace-corpus">Index a folder to make your notes searchable.</p>
+          </div>
+          <p class="rank-note"><span class="rank-dot" aria-hidden="true"></span>BM25 relevance</p>
+        </header>
+
+        <section class="search-panel" aria-labelledby="search-heading">
+          <div class="search-field">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.4"></circle>
+              <path d="m19.6 19.6-4.1-4.1"></path>
+            </svg>
+            <label class="sr-only" for="search-input">Search query</label>
+            <input id="search-input" type="search" autocomplete="off" spellcheck="false"
+                   enterkeyhint="search" aria-describedby="syntax-hint"
+                   placeholder='Search words, "exact phrases", or -exclude'>
+            <kbd class="kbd" aria-hidden="true">/</kbd>
+            <button id="clear-btn" class="clear-btn" type="button" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="m7 7 10 10"></path><path d="m17 7-10 10"></path>
+              </svg>
+            </button>
+          </div>
+          <p id="syntax-hint" class="syntax-hint">
+            <span><code>word</code> any term</span>
+            <span><code>"exact phrase"</code> positional</span>
+            <span><code>-draft</code> exclude</span>
+            <span class="syntax-caveat">Stray punctuation is harmless.</span>
+          </p>
+        </section>
+
+        <section class="results" aria-labelledby="results-heading" aria-busy="false" id="results">
+          <h2 id="results-heading" class="sr-only">Search results</h2>
+          <div class="results-head">
+            <div id="results-meta" class="results-meta" aria-live="polite"></div>
+          </div>
+          <p id="results-status" class="sr-only" role="status" aria-live="polite"></p>
+          <div id="warning-banner" class="notice notice-warning" role="status" hidden></div>
+          <div id="did-you-mean" class="notice notice-suggest" hidden></div>
+          <div id="results-list" class="results-list"></div>
+          <button id="load-more" class="load-more" type="button" aria-controls="results-list" hidden>
+            <span id="load-more-label">Show more results</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 4v13"></path><path d="m7 12 5 5 5-5"></path>
+            </svg>
+          </button>
+
+          <div id="empty-state" class="empty-state">
+            <span class="empty-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 3.5h8.5L19 8v12.5H6z"></path>
+                <path d="M14 3.5V8h5"></path>
+                <path d="M9 12h6"></path>
+                <path d="M9 15.5h4"></path>
+              </svg>
+            </span>
+            <div class="empty-copy">
+              <p class="empty-kicker">Local search</p>
+              <h3 class="empty-title">Index a folder to begin</h3>
+              <p class="empty-body">Point MiniSearch at a folder of <code>.txt</code> or <code>.md</code> notes. Everything is read, indexed and ranked locally — no uploads, no daemon.</p>
+              <div id="empty-examples" class="empty-examples"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="drawer-backdrop" class="backdrop" hidden></div>
+  <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" hidden>
+    <div class="drawer-head">
+      <div>
+        <p class="eyebrow">Folder health</p>
+        <h2 id="drawer-title">Skipped files</h2>
+      </div>
+      <button id="drawer-close" class="icon-btn" type="button" aria-label="Close folder health">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="m7 7 10 10"></path><path d="m17 7-10 10"></path>
+        </svg>
+      </button>
+    </div>
+    <p id="drawer-folder" class="drawer-folder"></p>
+    <p id="drawer-summary" class="drawer-summary"></p>
+    <div id="skip-list" class="skip-list"></div>
+  </aside>
+
+  <div id="modal-backdrop" class="backdrop" hidden></div>
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-busy="false" aria-hidden="true" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-heading">
+          <p id="modal-path" class="eyebrow"></p>
+          <h2 id="modal-title" aria-live="polite">Note</h2>
+        </div>
+        <div class="modal-actions">
+          <button id="modal-reveal" class="icon-btn" type="button" aria-label="Show note in folder" title="Show in folder" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path>
+            </svg>
+          </button>
+          <button id="modal-open" class="icon-btn" type="button" aria-label="Open note in default app" title="Open in default app" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7"></path><path d="M8 7h9v9"></path>
+            </svg>
+          </button>
+          <span class="modal-esc" aria-hidden="true">Esc</span>
+          <button id="modal-close" class="icon-btn" type="button" aria-label="Close note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m7 7 10 10"></path><path d="m17 7-10 10"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <p id="modal-meta" class="modal-meta"></p>
+      <div class="modal-body">
+        <pre id="modal-content" class="doc-content" tabindex="0"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="noscript">MiniSearch needs JavaScript enabled to search.</p></noscript>
+
+  <script src="/static/app.js" defer></script>
+  <script src="/static/desktop.js" defer></script>
+</body>
+</html>
