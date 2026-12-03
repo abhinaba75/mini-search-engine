@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#14140f">
+  <meta name="description" content="MiniSearch is a local-first, explainable search engine for your notes. Native desktop apps for macOS, Windows and Linux.">
+  <title>MiniSearch — find the note you forgot you wrote</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <a class="wordmark" href="#top" aria-label="MiniSearch home">
+      <span class="wordmark-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="10.5" cy="10.5" r="6.2"></circle>
+          <path d="m19.3 19.3-4-4"></path>
+        </svg>
+      </span>
+      <span>MiniSearch</span>
+    </a>
+
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="sr-only">Open navigation</span>
+      <span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </button>
+
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+      <a href="#why">Why MiniSearch</a>
+      <a href="#demo">Live sample</a>
+      <a href="#under-the-hood">Under the hood</a>
+      <a href="#get">Get the app</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="text-link header-source" href="https://github.com/abhinaba75/mini-search-engine" target="_blank" rel="noreferrer">
+        GitHub
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7"></path><path d="M8 7h9v9"></path>
+        </svg>
+      </a>
+      <a class="button button-light header-button" href="#get">
+        Get the app
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 12h13"></path><path d="m13 6 6 6-6 6"></path>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow eyebrow-light reveal">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Local-first note search
+          </p>
+          <h1 id="hero-title" class="hero-title reveal">
+            Find the note<br>
+            you <em>forgot</em><br>
+            you wrote.
+          </h1>
+          <p class="hero-lede reveal">
+            MiniSearch turns a folder of plain text into a fast, private search engine.
+            Ranked results, explainable scores, and not one byte sent to a cloud.
+          </p>
+          <div class="hero-actions reveal">
+            <a class="button button-amber" href="#get">
+              Get MiniSearch
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 4v13"></path><path d="m7 12 5 5 5-5"></path>
+              </svg>
+            </a>
+            <a class="button button-ghost" href="#demo">
+              Try the sample
+              <span class="button-arrow" aria-hidden="true">↘</span>
+            </a>
+          </div>
+          <div class="hero-meta reveal">
+            <span><i class="status-dot" aria-hidden="true"></i>Offline at runtime</span>
+            <span>macOS · Windows · Linux</span>
+            <span>MIT source</span>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal" aria-label="Preview of the MiniSearch desktop interface">
+          <div class="hero-orbit hero-orbit-one" aria-hidden="true"></div>
+          <div class="hero-orbit hero-orbit-two" aria-hidden="true"></div>
+
+          <div class="floating-card floating-score">
+            <span class="floating-kicker">Why it ranked</span>
+            <strong>k1 1.2 <span>/</span> b 0.75</strong>
+            <span>tf · df · IDF, in the open</span>
+          </div>
+
+          <div class="floating-card floating-privacy">
+            <span class="privacy-lock" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="5.5" y="10.5" width="13" height="9" rx="2"></rect>
+                <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+              </svg>
+            </span>
+            <span><strong>0 requests</strong><br>left this machine</span>
+          </div>
+
+          <div class="app-window">
+            <div class="app-window-bar">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-title">MiniSearch</span>
+              <span class="window-badge">LOCAL</span>
+            </div>
+
+            <div class="app-window-body">
+              <aside class="app-rail" aria-hidden="true">
+                <div class="rail-brand">
+                  <span class="rail-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.2"></circle><path d="m19.3 19.3-4-4"></path></svg>
+                  </span>
+                  <span>MiniSearch</span>
+                  <small>LOCAL</small>
+                </div>
+                <p class="rail-label">Library</p>
+                <p class="rail-folder">~/notes/research</p>
+                <div class="rail-stat"><strong>31</strong><span>notes indexed</span></div>
+                <div class="rail-stat"><strong>5,478</strong><span>tokens</span></div>
+                <div class="rail-stat rail-warning"><strong>5</strong><span>skipped, explained</span></div>
+                <div class="rail-rule"></div>
+                <p class="rail-label">Privacy</p>
+                <p class="rail-note">Files are read and ranked on this machine. Nothing is uploaded.</p>
+              </aside>
+
+              <div class="app-main" aria-hidden="true">
+                <div class="app-main-head">
+                  <div>
+                    <p class="app-eyebrow">LOCAL INDEX</p>
+                    <p class="app-heading">Search your notes</p>
+                  </div>
+                  <span class="app-rank">BM25 relevance <i></i></span>
+                </div>
+                <div class="app-search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.2"></circle><path d="m19.3 19.3-4-4"></path></svg>
+                  <span>ranking</span><kbd>/</kbd>
+                </div>
+                <div class="app-result-meta"><strong>4 results</strong><span>1.8 ms</span><span class="meta-rule"></span><span>ranking</span></div>
+
+                <div class="app-hit app-hit-top">
+                  <span class="app-hit-rank">01</span>
+                  <div class="app-hit-body">
+                    <div class="app-hit-title-row">
+                      <div>
+                        <p class="app-hit-title">How BM25 actually ranks</p>
+                        <p class="app-hit-path">search/ranking.md</p>
+                      </div>
+                      <div class="app-hit-score"><strong>100%</strong><span>BM25 8.42</span><i><b></b></i></div>
+                    </div>
+                    <p class="app-hit-snippet">BM25 rewards a term that is <mark>rare</mark> in the corpus. A query term in a short note gets more weight than the same term in a long one.</p>
+                    <p class="app-hit-facts"><span>MD</span> 4 matches · 3.2 KB · Nov 28</p>
+                  </div>
+                </div>
+
+                <div class="app-hit">
+                  <span class="app-hit-rank">02</span>
+                  <div class="app-hit-body">
+                    <div class="app-hit-title-row">
+                      <div>
+                        <p class="app-hit-title">A ranking experiment log</p>
+                        <p class="app-hit-path">search/experiments.md</p>
+                      </div>
+                      <div class="app-hit-score"><strong>72%</strong><span>BM25 6.10</span><i><b class="short"></b></i></div>
+                    </div>
+                    <p class="app-hit-snippet">The <mark>ranking</mark> changed when k1 moved from 1.2 to 1.6. Phrase boosts stayed honest.</p>
+                  </div>
+                </div>
+
+                <div class="app-hit app-hit-last">
+                  <span class="app-hit-rank">03</span>
+                  <div class="app-hit-body">
+                    <div class="app-hit-title-row">
+                      <div>
+                        <p class="app-hit-title">Notes on query operators</p>
+                        <p class="app-hit-path">search/operators.md</p>
+                      </div>
+                      <div class="app-hit-score"><strong>48%</strong><span>BM25 4.08</span><i><b class="shorter"></b></i></div>
+                    </div>
+                    <p class="app-hit-snippet">Use <code>"exact phrase"</code> or <code>-draft</code>. Stray punctuation is harmless.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="visual-caption">The interface, shown at work.</p>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <div class="hero-marquee" aria-hidden="true">
+          <div class="marquee-track">
+            <span>BM25, not vibes</span><i>✳</i><span>SQLite FTS5</span><i>✳</i><span>No account</span><i>✳</i><span>No uploads</span><i>✳</i><span>Explainable by default</span><i>✳</i><span>Works offline</span><i>✳</i>
+            <span>BM25, not vibes</span><i>✳</i><span>SQLite FTS5</span><i>✳</i><span>No account</span><i>✳</i><span>No uploads</span><i>✳</i><span>Explainable by default</span><i>✳</i><span>Works offline</span><i>✳</i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proof" aria-label="MiniSearch at a glance">
+      <div class="proof-inner">
+        <div class="proof-item reveal"><span class="proof-number">0</span><span class="proof-label">network requests<br>at runtime</span></div>
+        <div class="proof-item reveal"><span class="proof-number">138</span><span class="proof-label">tests in the<br>engine suite</span></div>
+        <div class="proof-item reveal"><span class="proof-number">~82<em>ms</em></span><span class="proof-label">P50 search at<br>500 notes</span></div>
+        <div class="proof-item reveal"><span class="proof-number">1</span><span class="proof-label">SQLite file.<br>That’s the index.</span></div>
+      </div>
+    </section>
+
+    <section class="audit section" id="why" aria-labelledby="why-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow reveal"><span class="eyebrow-dot" aria-hidden="true"></span>Why it feels different</p>
+          <h2 id="why-title" class="section-title reveal">Search that<br><em>shows its work.</em></h2>
+        </div>
+        <p class="section-lede reveal">A result is only useful if you can trust it. MiniSearch opens the scoring panel and tells you exactly which terms moved a note to the top.</p>
+      </div>
+
+      <div class="audit-layout">
+        <div class="audit-cards">
+          <article class="audit-card reveal">
+            <span class="card-index">01 / EVIDENCE</span>
+            <h3>A score, not a black box</h3>
+            <p>Every hit carries term frequency, document frequency, IDF and the BM25 contribution. Hover over the math when you want it; ignore it when you don’t.</p>
+            <div class="mini-formula" aria-label="BM25 formula">IDF = ln(1 + (N − df + 0.5) / (df + 0.5))</div>
+          </article>
+          <article class="audit-card reveal">
+            <span class="card-index">02 / RESILIENCE</span>
+            <h3>Messy folders are the point</h3>
+            <p>UTF-16 notes, Latin-1 accents, empty files, broken symlinks and permission errors are handled one by one — and every skip is explained in Folder Health.</p>
+            <div class="skip-pills" aria-label="Examples of skipped file reasons">
+              <span>empty file</span><span>binary file</span><span>permission denied</span><span>broken symlink</span>
+            </div>
+          </article>
+          <article class="audit-card reveal">
+            <span class="card-index">03 / PRIVACY</span>
+            <h3>Offline by construction</h3>
+            <p>No account, no telemetry, no model download. One local process, one SQLite index, and a window that never needs the internet to answer a question.</p>
+            <div class="offline-stamp"><i aria-hidden="true"></i> LOCAL ONLY · ALWAYS</div>
+          </article>
+        </div>
+
+        <aside class="evidence-panel reveal" aria-label="Example ranking evidence">
+          <div class="evidence-top">
+            <span class="evidence-kicker">WHY THIS RANKED #1</span>
+            <span class="evidence-live"><i aria-hidden="true"></i> sample evidence</span>
+          </div>
+          <h3>How BM25 actually ranks</h3>
+          <p class="evidence-path">search/ranking.md</p>
+          <div class="evidence-score-row">
+            <span class="evidence-score">8.42</span>
+            <span class="evidence-score-label">BM25 score<br><strong>100% normalized</strong></span>
+          </div>
+          <div class="evidence-table" role="table" aria-label="Term contributions">
+            <div class="evidence-tr evidence-th" role="row"><span role="columnheader">Term</span><span role="columnheader">TF</span><span role="columnheader">DF</span><span role="columnheader">IDF</span><span role="columnheader">BM25</span></div>
+            <div class="evidence-tr" role="row"><span role="cell">ranking</span><span role="cell">4</span><span role="cell">12</span><span role="cell">2.41</span><span role="cell">6.42</span></div>
+            <div class="evidence-tr" role="row"><span role="cell">note</span><span role="cell">3</span><span role="cell">18</span><span role="cell">1.92</span><span role="cell">3.11</span></div>
+            <div class="evidence-tr" role="row"><span role="cell">search</span><span role="cell">2</span><span role="cell">9</span><span role="cell">2.18</span><span role="cell">2.04</span></div>
+          </div>
+          <div class="evidence-foot"><span>doc length 184 tokens</span><span>phrase boost +0.50</span><span>title boost +0.32</span></div>
+          <p class="evidence-formula">score = IDF · tf·(k1+1) / (tf + k1·(1−b+b·dl/avgdl)) <span>k1 = 1.2 · b = 0.75</span></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="demo-section section" id="demo" aria-labelledby="demo-title">
+      <div class="demo-head">
+        <div>
+          <p class="eyebrow reveal"><span class="eyebrow-dot eyebrow-dot-amber" aria-hidden="true"></span>A live sample</p>
+          <h2 id="demo-title" class="section-title reveal">Try a small index.<br><em>Right here.</em></h2>
+        </div>
+        <p class="section-lede reveal">Eight notes about building MiniSearch, ranked in your browser with the same BM25 idea as the app. No server, no request, no “demo mode” hand-waving.</p>
+      </div>
+
+      <div class="demo-shell reveal">
+        <div class="demo-toolbar">
+          <span class="demo-app-name"><span class="demo-app-mark" aria-hidden="true">M</span> MiniSearch <span class="demo-lab">SAMPLE</span></span>
+          <span class="demo-toolbar-meta"><i aria-hidden="true"></i> Browser index · 8 notes</span>
+        </div>
+
+        <div class="demo-search-wrap">
+          <svg class="demo-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"></circle><path d="m19.3 19.3-4-4"></path></svg>
+          <label class="sr-only" for="demo-search">Search the sample notes</label>
+          <input id="demo-search" type="search" value="ranking" autocomplete="off" spellcheck="false" placeholder='Search words, "exact phrases", or -exclude'>
+          <kbd>/</kbd>
+        </div>
+
+        <div class="demo-query-row">
+          <span class="demo-query-label">Try</span>
+          <button class="query-chip" type="button" data-query="ranking">ranking</button>
+          <button class="query-chip" type="button" data-query='"inverted index"'>"inverted index"</button>
+          <button class="query-chip" type="button" data-query="folder health">folder health</button>
+          <button class="query-chip" type="button" data-query="ranking -draft">ranking -draft</button>
+          <button class="query-chip" type="button" data-query="xss">xss</button>
+        </div>
+
+        <div class="demo-meta" id="demo-meta" aria-live="polite"></div>
+        <div class="demo-results" id="demo-results"></div>
+        <div class="demo-empty" id="demo-empty" hidden>
+          <p class="demo-empty-title">No notes matched.</p>
+          <p>Try fewer words or remove an exclusion. Stray punctuation is harmless.</p>
+        </div>
+        <div class="demo-footer">
+          <span>Scored locally in this tab · nothing leaves the page</span>
+          <a href="#get">Search your own folder <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="under section" id="under-the-hood" aria-labelledby="under-title">
+      <div class="under-grid">
+        <div class="under-copy">
+          <p class="eyebrow eyebrow-light reveal"><span class="eyebrow-dot" aria-hidden="true"></span>Under the hood</p>
+          <h2 id="under-title" class="section-title section-title-light reveal">A small engine.<br><em>Deliberately.</em></h2>
+          <p class="under-lede reveal">SQLite FTS5 retrieves the candidates. A separate postings table keeps the BM25 statistics visible. Python does the scoring, the escaping and the snippets — no model download, no vector store, no mystery.</p>
+          <div class="under-list reveal">
+            <div><span>01</span><p><strong>Safe by default.</strong> User text never reaches FTS5 <code>MATCH</code> raw. Every clause is quoted and escaped.</p></div>
+            <div><span>02</span><p><strong>Honest snippets.</strong> All text is HTML-escaped before <code>&lt;mark&gt;</code> is added. XSS has a test, not a promise.</p></div>
+            <div><span>03</span><p><strong>One index, one folder.</strong> Re-indexing replaces the collection. Your notes are never modified.</p></div>
+          </div>
+        </div>
+
+        <div class="engine-card reveal" aria-label="MiniSearch engine facts">
+          <div class="engine-card-head">
+            <span>ENGINE / 001</span>
+            <span class="engine-status"><i aria-hidden="true"></i> READY</span>
+          </div>
+          <div class="engine-big-formula">
+            <span class="formula-label">Lucene BM25</span>
+            <p>IDF = ln<span>(</span>1 + <span>(</span>N − df + 0.5<span>)</span> / <span>(</span>df + 0.5<span>)</span><span>)</span></p>
+          </div>
+          <div class="engine-specs">
+            <div><span>Retrieval</span><strong>SQLite FTS5</strong></div>
+            <div><span>Ranking</span><strong>Lucene BM25</strong></div>
+            <div><span>Runtime</span><strong>Python + local</strong></div>
+            <div><span>Index</span><strong>One .db file</strong></div>
+          </div>
+          <div class="engine-terminal">
+            <div class="terminal-bar"><i></i><i></i><i></i><span>mini-search stats</span></div>
+            <pre><code><span class="term-dim">$</span> mini-search stats
+<span class="term-dim">folder</span>  ~/notes/research
+<span class="term-dim">notes</span>   31
+<span class="term-dim">tokens</span>  5,478
+<span class="term-dim">skipped</span> 5  <span class="term-amber">(explained)</span>
+<span class="term-dim">db</span>      .index/mini_search.db</code></pre>
+          </div>
+          <p class="engine-foot">No daemon. No Docker. No external database.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="get section" id="get" aria-labelledby="get-title">
+      <div class="get-head">
+        <div class="get-head-copy">
+          <p class="eyebrow reveal"><span class="eyebrow-dot" aria-hidden="true"></span>Get MiniSearch</p>
+          <h2 id="get-title" class="section-title reveal">Your notes.<br>Your machine.<br><em>Your app.</em></h2>
+          <p class="get-lede reveal">A native window on macOS, Windows and Linux. The included four-runner CI matrix is wired to build portable artifacts on each OS. Signing and notarization are release-time decisions, not hidden tricks.</p>
+        </div>
+        <aside class="release-card reveal" aria-label="Release facts">
+          <div class="release-top"><span>RELEASE / 1.0.0</span><span>MIT</span></div>
+          <p class="release-title">Portable,<br><em>not pushy.</em></p>
+          <dl class="release-list">
+            <div><dt>Runtime</dt><dd>Local only</dd></div>
+            <div><dt>Accounts</dt><dd>None</dd></div>
+            <div><dt>Telemetry</dt><dd>None</dd></div>
+            <div><dt>Index</dt><dd>One SQLite file</dd></div>
+          </dl>
+          <p class="release-note">No auto-update, no app store, no account. Delete the index and your notes are untouched.</p>
+        </aside>
+      </div>
+
+      <div class="platform-grid">
+        <article class="platform-card reveal">
+          <div class="platform-top"><span class="platform-icon" aria-hidden="true">●</span><span class="platform-status">BUILD TARGET</span></div>
+          <h3>macOS</h3>
+          <p class="platform-audience">13 or newer<br>Apple silicon + Intel</p>
+          <div class="platform-meta"><span>py2app</span><span>WKWebView</span><span>.app / .dmg</span></div>
+        </article>
+        <article class="platform-card platform-card-featured reveal">
+          <div class="platform-top"><span class="platform-icon" aria-hidden="true">▦</span><span class="platform-status">PORTABLE TARGET</span></div>
+          <h3>Windows</h3>
+          <p class="platform-audience">10 / 11 x64<br>No admin required</p>
+          <div class="platform-meta"><span>PyInstaller</span><span>WebView2</span><span>onedir ZIP</span></div>
+        </article>
+        <article class="platform-card reveal">
+          <div class="platform-top"><span class="platform-icon" aria-hidden="true">◈</span><span class="platform-status">BUILD TARGET</span></div>
+          <h3>Linux</h3>
+          <p class="platform-audience">Ubuntu 22.04 / 24.04<br>x86_64</p>
+          <div class="platform-meta"><span>PyInstaller</span><span>Qt WebEngine</span><span>portable ZIP</span></div>
+        </article>
+      </div>
+
+      <p class="platform-footnote reveal">Source-first: no signed binaries or release downloads are published from this page. Build on the target OS or use the included CI workflow.</p>
+
+      <div class="build-panel reveal">
+        <div class="build-tabs" role="tablist" aria-label="Build instructions by platform">
+          <button class="build-tab is-active" id="tab-any" role="tab" aria-selected="true" aria-controls="build-panel" data-platform="any" type="button">All platforms</button>
+          <button class="build-tab" id="tab-macos" role="tab" aria-selected="false" aria-controls="build-panel" data-platform="macos" type="button">macOS</button>
+          <button class="build-tab" id="tab-windows" role="tab" aria-selected="false" aria-controls="build-panel" data-platform="windows" type="button">Windows</button>
+          <button class="build-tab" id="tab-linux" role="tab" aria-selected="false" aria-controls="build-panel" data-platform="linux" type="button">Linux</button>
+        </div>
+        <div class="build-code-wrap" id="build-panel" role="tabpanel" aria-labelledby="tab-any">
+          <div class="build-code-head">
+            <span id="build-code-title">Start from the source</span>
+            <button class="copy-button" id="copy-build" type="button">Copy</button>
+          </div>
+          <pre class="build-code" id="build-code" tabindex="0"><code>git clone https://github.com/abhinaba75/mini-search-engine.git
+cd mini-search-engine
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]" -r desktop/requirements.txt
+python -m desktop.app --self-test</code></pre>
+          <p class="build-note" id="build-note">Builds are never cross-compiled. Use the target OS or the included CI workflow.</p>
+        </div>
+      </div>
+
+      <div class="get-links reveal">
+        <a class="button button-dark" href="https://github.com/abhinaba75/mini-search-engine" target="_blank" rel="noreferrer">
+          View the source
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
+        </a>
+        <p>MIT licensed. The engine, UI, tests and packaging live in one repository.</p>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="closing-inner">
+        <p class="eyebrow eyebrow-light reveal"><span class="eyebrow-dot" aria-hidden="true"></span>The quiet kind of software</p>
+        <h2 id="closing-title" class="closing-title reveal">Your notes are already yours.<br><em>Search should be too.</em></h2>
+        <div class="closing-actions reveal">
+          <a class="button button-amber" href="#get">Get MiniSearch <span aria-hidden="true">↗</span></a>
+          <a class="button button-ghost" href="#demo">Try the sample first</a>
+        </div>
+        <div class="closing-mark" aria-hidden="true">M</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <a class="wordmark" href="#top" aria-label="MiniSearch home">
+        <span class="wordmark-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.2"></circle><path d="m19.3 19.3-4-4"></path></svg>
+        </span>
+        <span>MiniSearch</span>
+      </a>
+      <p>Local, explainable search for the notes you meant to keep.</p>
+      <a class="text-link" href="https://github.com/abhinaba75/mini-search-engine" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 MiniSearch. Built for the folder you actually have.</span>
+      <div><a href="#why">Why</a><a href="#demo">Sample</a><a href="#under-the-hood">Engine</a><a href="#get">Get the app</a></div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
