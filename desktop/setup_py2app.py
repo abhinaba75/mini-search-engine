@@ -70,6 +70,10 @@ OPTIONS = {
         "webview",
     ],
     "includes": [
+        # The in-process folder panel talks to AppKit directly from
+        # desktop.bridge, so pin every PyObjC module it imports.
+        "AppKit",
+        "PyObjCTools.AppHelper",
         "WebKit",
         "Foundation",
         "uvicorn.logging",
