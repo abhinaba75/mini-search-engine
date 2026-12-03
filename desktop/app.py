@@ -38,8 +38,53 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--self-test", action="store_true", help="start, probe, and stop without a window")
     parser.add_argument("--data-dir", help="portable data directory override")
     parser.add_argument("--debug", action="store_true", help="verbose desktop logging")
-    parser.add_argument("--version", action="version", version="MiniSearch 1.1.1")
+    parser.add_argument("--version", action="version", version="MiniSearch 1.1.2")
     return parser.parse_args(argv)
+
+
+MIN_WINDOW_WIDTH = 900
+MIN_WINDOW_HEIGHT = 600
+MAX_WINDOW_SIZE = 5000
+SCREEN_WIDTH_FRACTION = 0.92
+SCREEN_HEIGHT_FRACTION = 0.9
+
+
+def fit_window_size(width: int, height: int, screens: Any = ()) -> tuple[int, int]:
+    """Keep the window on the display and above the usable minimum.
+
+    A saved 1440x900 window on a 1280x800 display would otherwise open partly
+    off-screen, so the bottom of the interface is unreachable. ``screens`` is
+    pywebview's screen list; its first entry is the primary display.
+    """
+    try:
+        width = int(width)
+        height = int(height)
+    except (TypeError, ValueError):
+        width, height = MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT
+    width = min(max(width, MIN_WINDOW_WIDTH), MAX_WINDOW_SIZE)
+    height = min(max(height, MIN_WINDOW_HEIGHT), MAX_WINDOW_SIZE)
+
+    for screen in list(screens)[:1]:
+        try:
+            available_width = int(float(screen.width) * SCREEN_WIDTH_FRACTION)
+            available_height = int(float(screen.height) * SCREEN_HEIGHT_FRACTION)
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if available_width > 0:
+            width = min(width, available_width)
+        if available_height > 0:
+            height = min(height, available_height)
+    return width, height
+
+
+def _available_screens() -> list[Any]:
+    """Ask pywebview for the connected displays; empty when it cannot answer."""
+    try:
+        import webview
+
+        return list(webview.screens)
+    except Exception:  # pragma: no cover - backend-dependent
+        return []
 
 
 def _preferred_gui() -> str | None:
@@ -106,13 +151,16 @@ def run_desktop(args: argparse.Namespace, paths: DesktopPaths) -> int:
 
         store = SettingsStore(paths.settings_path)
         settings = store.load()
+        window_width, window_height = fit_window_size(
+            settings.window_width, settings.window_height, _available_screens()
+        )
         bridge = DesktopBridge(
             engine=engine,
             settings_store=store,
             sample_source=demo_notes_dir(),
             data_dir=paths.data_dir,
             log_path=paths.log_path,
-            app_version="1.1.1",
+            app_version="1.1.2",
         )
         # Create the About window before the event loop. A native menu callback
         # can then simply show it; create_window() after start() is not reliably
@@ -130,9 +178,9 @@ def run_desktop(args: argparse.Namespace, paths: DesktopPaths) -> int:
             "MiniSearch",
             url=f"{handle.base_url}/?token={token}",
             js_api=bridge,
-            width=settings.window_width,
-            height=settings.window_height,
-            min_size=(900, 600),
+            width=window_width,
+            height=window_height,
+            min_size=(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT),
             background_color="#f4f1e9",
             text_select=True,
         )
@@ -142,7 +190,10 @@ def run_desktop(args: argparse.Namespace, paths: DesktopPaths) -> int:
             try:
                 width = int(getattr(window, "width", settings.window_width))
                 height = int(getattr(window, "height", settings.window_height))
-                if 600 <= width <= 5000 and 600 <= height <= 5000:
+                if (
+                    MIN_WINDOW_WIDTH <= width <= MAX_WINDOW_SIZE
+                    and MIN_WINDOW_HEIGHT <= height <= MAX_WINDOW_SIZE
+                ):
                     settings.window_width = width
                     settings.window_height = height
                     store.save(settings)
