@@ -26,8 +26,21 @@ RevealPath = Callable[[Path], None]
 
 logger = logging.getLogger(__name__)
 
+# pywebview calls a ``js_api`` method on a worker thread. Its macOS backend
+# hops to the main thread with AppHelper.callAfter and then blocks that worker
+# on a semaphore without a timeout, so when the panel does not start the call
+# never returns: the JavaScript promise never settles, the Browse button stays
+# disabled, and no dialog is ever shown. The picker below shows NSOpenPanel
+# itself, in-process, with bounded waits, so a failure is reported instead of
+# hanging. Only when AppKit cannot be used does it fall back to the two
+# mechanisms below, and finally to pywebview's own dialog.
+_MAC_PANEL_START_TIMEOUT = 5.0
+_MAC_PANEL_WAIT_TIMEOUT = 900.0
+
 # ``choose folder`` needs no Automation permission and runs out of process, so
-# it works even though the JS bridge calls this from a worker thread.
+# it survives a run loop that will not schedule a panel. Its panel belongs to
+# osascript, however, so on recent macOS it can appear behind the app; it is a
+# fallback, not the primary chooser.
 _MAC_FOLDER_SCRIPT = (
     "on run argv\n"
     "  try\n"
@@ -63,7 +76,83 @@ def _app_version() -> str:
     try:
         return importlib.metadata.version("mini-search-engine")
     except importlib.metadata.PackageNotFoundError:
-        return "1.1.1"
+        return "1.1.2"
+
+
+def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
+    """Show the system folder panel in this process.
+
+    Returns ``(handled, path)``. ``(True, None)`` means the user cancelled,
+    while ``(False, None)`` means AppKit was unavailable or the panel never
+    started, so the caller can try the next mechanism. The wait is bounded: a
+    picker that cannot run must return an answer, never hang the bridge.
+    """
+    try:
+        import threading
+
+        import AppKit
+        import Foundation
+        from PyObjCTools import AppHelper
+    except Exception as exc:  # pragma: no cover - PyObjC ships with pywebview
+        logger.debug("AppKit is unavailable: %s", exc)
+        return (False, None)
+
+    started = threading.Event()
+    finished = threading.Event()
+    chosen: dict[str, str | None] = {"path": None}
+
+    def show_panel() -> None:
+        started.set()
+        try:
+            app = AppKit.NSApplication.sharedApplication()
+            running = AppKit.NSRunningApplication.currentApplication()
+            if app is not None and running is not None:
+                # Without this the panel is owned by a background process and
+                # macOS may place it behind the MiniSearch window.
+                running.activateWithOptions_(AppKit.NSApplicationActivateIgnoringOtherApps)
+            panel = AppKit.NSOpenPanel.openPanel()
+            if panel is None:
+                return
+            panel.setCanChooseFiles_(False)
+            panel.setCanChooseDirectories_(True)
+            panel.setAllowsMultipleSelection_(False)
+            panel.setCanCreateDirectories_(True)
+            panel.setResolvesAliases_(True)
+            panel.setTitle_("Choose a folder to index")
+            panel.setPrompt_("Index")
+            if start and Path(start).is_dir():
+                panel.setDirectoryURL_(Foundation.NSURL.fileURLWithPath_(start))
+            accepted = getattr(
+                AppKit, "NSModalResponseOK", AppKit.NSFileHandlingPanelOKButton
+            )
+            if panel.runModal() == accepted:
+                url = panel.URL()
+                path = url.path() if url is not None else None
+                if path:
+                    chosen["path"] = str(path)
+        except Exception:
+            logger.exception("The native macOS folder panel failed")
+        finally:
+            finished.set()
+
+    if AppKit.NSThread.isMainThread():
+        show_panel()
+    else:
+        AppHelper.callAfter(show_panel)
+        if not started.wait(_MAC_PANEL_START_TIMEOUT):
+            logger.warning(
+                "The macOS folder panel did not start within %.0f seconds",
+                _MAC_PANEL_START_TIMEOUT,
+            )
+            return (False, None)
+        if not finished.wait(_MAC_PANEL_WAIT_TIMEOUT):
+            logger.warning(
+                "The macOS folder panel did not finish within %.0f seconds",
+                _MAC_PANEL_WAIT_TIMEOUT,
+            )
+            return (True, None)
+
+    return (True, chosen["path"])
 
 
 class DesktopBridge:
@@ -126,17 +215,18 @@ class DesktopBridge:
             pass
         return path
 
-    def _macos_choose_folder(self) -> str | None:
+    def _start_folder(self) -> str:
+        """The folder the chooser should open in."""
+        settings = self.settings_store.load()
+        start = settings.last_folder or str(Path.home())
+        return start if Path(start).is_dir() else str(Path.home())
+
+    def _macos_choose_folder(self, start: str) -> str | None:
         """Run the system folder chooser through osascript.
 
         Returns ``""`` when the user cancels and ``None`` when the chooser could
         not run, so the caller can fall back to the webview dialog.
         """
-        settings = self.settings_store.load()
-        start = settings.last_folder or str(Path.home())
-        if not Path(start).is_dir():
-            start = str(Path.home())
-
         try:
             completed = subprocess.run(
                 ["osascript", "-e", _MAC_FOLDER_SCRIPT, start],
@@ -155,7 +245,7 @@ class DesktopBridge:
         path = completed.stdout.strip()
         return os.path.normpath(path) if path else ""
 
-    def _webview_choose_folder(self) -> str | None:
+    def _webview_choose_folder(self, start: str = "") -> str | None:
         import webview
 
         if self.window is None:
@@ -170,8 +260,11 @@ class DesktopBridge:
         if dialog_type is None:
             return None
 
+        directory = start if start and Path(start).is_dir() else ""
         try:
-            selected = self.window.create_file_dialog(dialog_type, allow_multiple=False)
+            selected = self.window.create_file_dialog(
+                dialog_type, directory=directory, allow_multiple=False
+            )
         except TypeError:
             selected = self.window.create_file_dialog(dialog_type)
 
@@ -185,16 +278,22 @@ class DesktopBridge:
         if self.window is None:
             return None
 
+        start = self._start_folder()
         if sys.platform == "darwin":
-            chosen = self._macos_choose_folder()
+            handled, chosen = _show_macos_open_panel(start)
+            if handled:
+                logger.debug("Folder chosen through the native macOS panel")
+                return self._accept_folder(chosen or "")
+
+            chosen = self._macos_choose_folder(start)
             if chosen == "":
                 return None
             if chosen:
                 logger.debug("Folder chosen through osascript")
                 return self._accept_folder(chosen)
-            logger.debug("Falling back to the webview folder dialog")
+            logger.info("Falling back to the pywebview folder dialog")
 
-        return self._accept_folder(self._webview_choose_folder() or "")
+        return self._accept_folder(self._webview_choose_folder(start) or "")
 
     def sample_folder(self) -> str | None:
         """Create the bundled sample corpus in the user data directory."""
@@ -294,17 +393,31 @@ class DesktopBridge:
         return {"ok": True}
 
     def about_html(self) -> str:
-        """An intentionally tiny About sheet that works without another window."""
+        """An intentionally tiny About sheet that works without another window.
+
+        The window is only 480x430, so the sheet uses a compact label/value
+        grid, wraps long paths anywhere, and scrolls instead of clipping.
+        """
         info = self.get_app_info()
         rows = "".join(
-            f"<dt>{html.escape(str(key))}</dt><dd>{html.escape(str(value))}</dd>"
+            f"<div><dt>{html.escape(str(key))}</dt><dd>{html.escape(str(value))}</dd></div>"
             for key, value in info.items()
             if key in {"version", "platform", "arch", "frozen", "data_dir", "license"}
         )
         return (
-            "<section style='font-family:system-ui;padding:28px;color:#1b1a16;background:#fbfaf5'>"
-            "<h1 style='font-family:Georgia,serif;font-weight:500'>MiniSearch</h1>"
-            "<p>Local, explainable note search. Nothing is uploaded.</p>"
+            "<!doctype html><meta charset='utf-8'>"
+            "<style>"
+            "html,body{margin:0;}"
+            "body{background:#fbfaf5;color:#1b1a16;padding:24px 26px;box-sizing:border-box;"
+            "font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;overflow:auto;}"
+            "h1{margin:0 0 6px;font:500 25px/1.2 Georgia,serif;letter-spacing:-.02em;}"
+            "p{margin:0 0 18px;color:#4b473d;font-size:12.5px;}"
+            "dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:7px 14px;margin:0;}"
+            "dl>div{display:contents;}"
+            "dt{margin:0;padding-top:2px;color:#6b665b;font-size:9.5px;font-weight:650;"
+            "letter-spacing:.09em;text-transform:uppercase;}"
+            "dd{margin:0;color:#3d3a33;font-size:12px;overflow-wrap:anywhere;}"
+            "</style>"
+            "<h1>MiniSearch</h1><p>Local, explainable note search. Nothing is uploaded.</p>"
             f"<dl>{rows}</dl>"
-            "</section>"
         )
