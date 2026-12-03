@@ -45,16 +45,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 MIN_WINDOW_WIDTH = 900
 MIN_WINDOW_HEIGHT = 600
 MAX_WINDOW_SIZE = 5000
-SCREEN_WIDTH_FRACTION = 0.92
-SCREEN_HEIGHT_FRACTION = 0.9
+# On macOS the title bar sits above the web content the window size describes.
+WINDOW_FRAME_MARGIN = 28
 
 
-def fit_window_size(width: int, height: int, screens: Any = ()) -> tuple[int, int]:
+def fit_window_size(
+    width: int, height: int, bounds: tuple[int, int] | None = None
+) -> tuple[int, int]:
     """Keep the window on the display and above the usable minimum.
 
-    A saved 1440x900 window on a 1280x800 display would otherwise open partly
-    off-screen, so the bottom of the interface is unreachable. ``screens`` is
-    pywebview's screen list; its first entry is the primary display.
+    ``bounds`` is the visible frame of the main screen as (width, height). A
+    saved 1440x900 window on a 1280x800 display would otherwise open partly
+    off-screen, putting the bottom of the interface out of reach.
     """
     try:
         width = int(width)
@@ -64,27 +66,34 @@ def fit_window_size(width: int, height: int, screens: Any = ()) -> tuple[int, in
     width = min(max(width, MIN_WINDOW_WIDTH), MAX_WINDOW_SIZE)
     height = min(max(height, MIN_WINDOW_HEIGHT), MAX_WINDOW_SIZE)
 
-    for screen in list(screens)[:1]:
-        try:
-            available_width = int(float(screen.width) * SCREEN_WIDTH_FRACTION)
-            available_height = int(float(screen.height) * SCREEN_HEIGHT_FRACTION)
-        except (AttributeError, TypeError, ValueError):
-            continue
-        if available_width > 0:
-            width = min(width, available_width)
-        if available_height > 0:
-            height = min(height, available_height)
+    if bounds is not None:
+        max_width, max_height = bounds
+        if max_width > 0:
+            width = min(width, max_width)
+        if max_height > WINDOW_FRAME_MARGIN:
+            height = min(height, max_height - WINDOW_FRAME_MARGIN)
     return width, height
 
 
-def _available_screens() -> list[Any]:
-    """Ask pywebview for the connected displays; empty when it cannot answer."""
-    try:
-        import webview
+def _macos_visible_bounds() -> tuple[int, int] | None:
+    """The main screen's usable size, or ``None`` on other platforms.
 
-        return list(webview.screens)
-    except Exception:  # pragma: no cover - backend-dependent
-        return []
+    Deliberately not ``webview.screens``: that call initialises a GUI backend
+    before ``webview.start(gui=...)`` gets to pick one, which on Linux can set
+    up GTK in front of the Qt backend this app prefers.
+    """
+    if sys.platform != "darwin":
+        return None
+    try:
+        import AppKit
+
+        screen = AppKit.NSScreen.mainScreen()
+        frame = screen.visibleFrame() if screen is not None else None
+        if frame is None:
+            return None
+        return (int(frame.size.width), int(frame.size.height))
+    except Exception:  # pragma: no cover - macOS-only, AppKit is always present
+        return None
 
 
 def _preferred_gui() -> str | None:
@@ -152,7 +161,7 @@ def run_desktop(args: argparse.Namespace, paths: DesktopPaths) -> int:
         store = SettingsStore(paths.settings_path)
         settings = store.load()
         window_width, window_height = fit_window_size(
-            settings.window_width, settings.window_height, _available_screens()
+            settings.window_width, settings.window_height, _macos_visible_bounds()
         )
         bridge = DesktopBridge(
             engine=engine,

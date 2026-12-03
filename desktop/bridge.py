@@ -99,7 +99,7 @@ def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
 
     started = threading.Event()
     finished = threading.Event()
-    chosen: dict[str, str | None] = {"path": None}
+    state: dict[str, Any] = {"path": None, "shown": False}
 
     def show_panel() -> None:
         started.set()
@@ -125,11 +125,14 @@ def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
             accepted = getattr(
                 AppKit, "NSModalResponseOK", AppKit.NSFileHandlingPanelOKButton
             )
+            # From here on a failure is reported as a cancel: the user may
+            # already be looking at the panel, so a second one must not open.
+            state["shown"] = True
             if panel.runModal() == accepted:
                 url = panel.URL()
                 path = url.path() if url is not None else None
                 if path:
-                    chosen["path"] = str(path)
+                    state["path"] = str(path)
         except Exception:
             logger.exception("The native macOS folder panel failed")
         finally:
@@ -138,7 +141,11 @@ def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
     if AppKit.NSThread.isMainThread():
         show_panel()
     else:
-        AppHelper.callAfter(show_panel)
+        try:
+            AppHelper.callAfter(show_panel)
+        except Exception:
+            logger.exception("Could not schedule the macOS folder panel")
+            return (False, None)
         if not started.wait(_MAC_PANEL_START_TIMEOUT):
             logger.warning(
                 "The macOS folder panel did not start within %.0f seconds",
@@ -152,7 +159,11 @@ def _show_macos_open_panel(start: str) -> tuple[bool, str | None]:
             )
             return (True, None)
 
-    return (True, chosen["path"])
+    if not state["shown"]:
+        # The panel never appeared (for example an AppKit selector raised), so
+        # the caller must try the next mechanism instead of reporting a cancel.
+        return (False, None)
+    return (True, state["path"])
 
 
 class DesktopBridge:
@@ -291,7 +302,15 @@ class DesktopBridge:
             if chosen:
                 logger.debug("Folder chosen through osascript")
                 return self._accept_folder(chosen)
-            logger.info("Falling back to the pywebview folder dialog")
+
+            # pywebview's own dialog blocks the JS bridge thread without a
+            # timeout on macOS, so it is not a fallback there. Say what
+            # happened instead of returning the same value as a cancel.
+            logger.warning("No macOS folder chooser could be opened")
+            raise RuntimeError(
+                "The folder chooser could not be opened. "
+                "Type the folder path in the box instead."
+            )
 
         return self._accept_folder(self._webview_choose_folder(start) or "")
 

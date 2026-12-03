@@ -334,8 +334,6 @@ mark {
   padding: 28px 22px 30px;
   overflow-y: auto;
   border-right: 1px solid var(--line);
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
 }
 
 /* macOS hides overlay scrollbars until scrolling starts, so a rail that is
@@ -847,6 +845,7 @@ kbd {
 
 .eyebrow {
   margin: 0 0 5px;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 9.5px;
@@ -1604,6 +1603,7 @@ kbd {
 
 .empty-title {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--ink);
   font-family: var(--display);
   font-size: 24px;
@@ -1615,6 +1615,7 @@ kbd {
 .empty-body {
   max-width: 58ch;
   margin: 6px 0 0;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.65;
@@ -1633,8 +1634,10 @@ kbd {
 }
 
 .example-chip {
+  max-width: 100%;
   min-height: 36px;
   padding: 0 11px;
+  overflow-wrap: anywhere;
   border: 1px solid var(--line-strong);
   border-radius: 5px;
   background: var(--surface-raised);

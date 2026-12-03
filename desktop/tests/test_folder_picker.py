@@ -5,6 +5,8 @@ import sys
 import types
 from pathlib import Path
 
+import pytest
+
 import desktop.bridge as bridge_module
 from desktop.bridge import DesktopBridge
 from desktop.settings import SettingsStore
@@ -187,6 +189,31 @@ def test_native_panel_reports_unavailable_when_the_run_loop_never_starts(
     assert bridge_module._show_macos_open_panel(str(tmp_path)) == (False, None)
 
 
+def test_native_panel_failure_before_it_appears_is_not_a_cancel(
+    tmp_path: Path, monkeypatch
+) -> None:
+    class ExplodingPanel(FakePanel):
+        def runModal(self) -> int:  # pragma: no cover - must not be reached
+            raise AssertionError("the panel should fail before running")
+
+    def exploding_open_panel():
+        raise RuntimeError("NSOpenPanel is unavailable")
+
+    panel = ExplodingPanel(accepted=False)
+    install_fake_appkit(monkeypatch, panel, [])
+    monkeypatch.setattr(
+        sys.modules["AppKit"], "NSOpenPanel", types.SimpleNamespace(openPanel=exploding_open_panel)
+    )
+
+    # A panel that never appeared must let the next mechanism run.
+    assert bridge_module._show_macos_open_panel(str(tmp_path)) == (False, None)
+
+
+def test_native_panel_without_appkit_is_unavailable(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setitem(sys.modules, "AppKit", None)
+    assert bridge_module._show_macos_open_panel(str(tmp_path)) == (False, None)
+
+
 # ------------------------------------------------------------------- bridge flow
 
 
@@ -265,10 +292,10 @@ def test_macos_cancel_does_not_open_a_second_dialog(tmp_path: Path, monkeypatch)
     assert window.calls == 0
 
 
-def test_macos_chooser_failure_falls_back_to_the_webview(tmp_path: Path, monkeypatch) -> None:
-    folder = tmp_path / "picked"
-    folder.mkdir()
-    window = FakeWindow([str(folder)])
+def test_macos_reports_when_every_chooser_fails(tmp_path: Path, monkeypatch) -> None:
+    # pywebview's own dialog can block the bridge forever on macOS, so it is
+    # never used there; an error is surfaced instead of a silent no-op.
+    window = FakeWindow([str(tmp_path)])
     bridge = make_bridge(tmp_path, window)
     no_native_panel(monkeypatch)
 
@@ -281,8 +308,26 @@ def test_macos_chooser_failure_falls_back_to_the_webview(tmp_path: Path, monkeyp
         ),
     )
 
-    assert bridge.pick_folder() == str(folder)
-    assert window.calls == 1
+    with pytest.raises(RuntimeError, match="folder chooser could not be opened"):
+        bridge.pick_folder()
+    assert window.calls == 0
+
+
+def test_macos_osascript_that_cannot_start_also_reports(tmp_path: Path, monkeypatch) -> None:
+    window = FakeWindow(None)
+    bridge = make_bridge(tmp_path, window)
+    no_native_panel(monkeypatch)
+
+    monkeypatch.setattr(bridge_module.sys, "platform", "darwin")
+
+    def missing_osascript(*args, **kwargs):
+        raise FileNotFoundError("osascript")
+
+    monkeypatch.setattr(bridge_module.subprocess, "run", missing_osascript)
+
+    with pytest.raises(RuntimeError):
+        bridge.pick_folder()
+    assert window.calls == 0
 
 
 def test_webview_picker_accepts_a_directory(tmp_path: Path, monkeypatch) -> None:
