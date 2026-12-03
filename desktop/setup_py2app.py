@@ -53,6 +53,10 @@ RESOURCES = [
 OPTIONS = {
     "argv_emulation": False,
     "packages": [
+        # anyio imports its event-loop backend by name at runtime, so py2app's
+        # static module graph misses it and the frozen server fails on the
+        # first threadpool call. Copy the whole package instead.
+        "anyio",
         "desktop",
         "search_engine",
         "uvicorn",
