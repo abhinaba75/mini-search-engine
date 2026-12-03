@@ -81,9 +81,9 @@ def show_folder_panel(start: str) -> tuple[bool, str | None]:
             panel.setPrompt_("Index")
             if start and Path(start).is_dir():
                 panel.setDirectoryURL_(Foundation.NSURL.fileURLWithPath_(start))
-            accepted = getattr(
-                AppKit, "NSModalResponseOK", AppKit.NSFileHandlingPanelOKButton
-            )
+            accepted = getattr(AppKit, "NSModalResponseOK", None)
+            if accepted is None:
+                accepted = getattr(AppKit, "NSFileHandlingPanelOKButton", 1)
             try:
                 response = panel.runModal()
             except Exception:
@@ -95,6 +95,9 @@ def show_folder_panel(start: str) -> tuple[bool, str | None]:
             state["shown"] = True
             if response == accepted:
                 url = panel.URL()
+                if url is None and hasattr(panel, "URLs"):
+                    urls = panel.URLs()
+                    url = urls[0] if urls else None
                 path = url.path() if url is not None else None
                 if path:
                     state["path"] = str(path)

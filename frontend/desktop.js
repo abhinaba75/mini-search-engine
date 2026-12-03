@@ -60,6 +60,10 @@
 
   async function pickFolder() {
     if (browseBtn.disabled) return;
+    if (!bridge || typeof bridge.pick_folder !== "function") {
+      toast("The folder chooser is unavailable.", "error");
+      return;
+    }
     browseBtn.disabled = true;
     try {
       const path = await call("pick_folder");
@@ -130,8 +134,17 @@
     });
   }
 
+  function hasBridgeApi() {
+    const api = window.pywebview && window.pywebview.api;
+    return Boolean(
+      api &&
+        typeof api.get_bootstrap === "function" &&
+        typeof api.pick_folder === "function",
+    );
+  }
+
   function start() {
-    if (started || !window.pywebview || !window.pywebview.api) return;
+    if (started || !hasBridgeApi()) return;
     started = true;
     bridge = window.pywebview.api;
     showChrome();
@@ -139,7 +152,7 @@
     bootstrap();
   }
 
-  if (window.pywebview && window.pywebview.api) {
+  if (hasBridgeApi()) {
     start();
   } else {
     window.addEventListener("pywebviewready", start, { once: true });

@@ -51,6 +51,23 @@ def test_token_sets_httponly_cookie_and_unlocks_api() -> None:
     assert "frame-ancestors 'none'" in stats.headers["content-security-policy"]
 
 
+def test_csp_allows_pywebview_eval_bridge_without_inline_scripts() -> None:
+    client = make_client()
+    authenticate(client)
+    for route in ("/", "/static/desktop.js", "/api/stats"):
+        response = client.get(route)
+        assert response.status_code == 200
+        csp = response.headers["content-security-policy"]
+        directives = {
+            part.strip().split(" ", 1)[0]: part.strip()
+            for part in csp.split(";")
+            if part.strip()
+        }
+        assert directives["script-src"] == "script-src 'self' 'unsafe-eval'"
+        assert "'unsafe-inline'" not in directives["script-src"]
+        assert directives["frame-ancestors"] == "frame-ancestors 'none'"
+
+
 def test_bad_token_is_rejected() -> None:
     client = make_client()
     response = client.get("/?token=wrong", follow_redirects=False)

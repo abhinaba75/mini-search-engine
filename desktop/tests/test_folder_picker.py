@@ -331,6 +331,26 @@ def test_webview_picker_accepts_a_directory(tmp_path: Path, monkeypatch) -> None
     assert bridge.settings_store.load().last_folder == str(folder)
 
 
+def test_native_panel_without_legacy_ok_constant_and_url_fallback(
+    tmp_path: Path, monkeypatch
+) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+
+    class URLsOnlyPanel(FakePanel):
+        def URL(self):
+            return None
+
+        def URLs(self):
+            return [_FakeURL(str(folder))]
+
+    panel = URLsOnlyPanel(accepted=True, path=str(folder))
+    install_fake_appkit(monkeypatch, panel, [])
+    monkeypatch.delattr(sys.modules["AppKit"], "NSFileHandlingPanelOKButton")
+
+    assert panel_module.show_folder_panel(str(tmp_path)) == (True, str(folder))
+
+
 def test_webview_picker_opens_in_the_remembered_folder(tmp_path: Path, monkeypatch) -> None:
     remembered = tmp_path / "remembered"
     remembered.mkdir()

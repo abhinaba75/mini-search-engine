@@ -30,9 +30,12 @@ SECURITY_HEADERS = {
     b"x-content-type-options": b"nosniff",
     b"referrer-policy": b"no-referrer",
     b"permissions-policy": b"camera=(), microphone=(), geolocation=()",
+    # pywebview builds window.pywebview.api with `new Function(...)` and resolves
+    # bridge calls / evaluate_js via `eval(...)`, so `script-src` must allow
+    # `'unsafe-eval'` while keeping inline scripts and remote origins blocked.
     b"content-security-policy": (
         b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-        b"script-src 'self'; connect-src 'self'; font-src 'self'; "
+        b"script-src 'self' 'unsafe-eval'; connect-src 'self'; font-src 'self'; "
         b"frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
 }
