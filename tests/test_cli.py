@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from search_engine.cli import main
+
+
+def test_cli_index_search_stats(tmp_path: Path, notes_folder: Path, capsys) -> None:
+    db = str(tmp_path / "cli.db")
+
+    assert main(["index", str(notes_folder), "--db", db]) == 0
+    indexed_out = capsys.readouterr().out
+    assert "Indexed" in indexed_out
+    assert "indexed 4" in indexed_out
+
+    assert main(["search", "search engine", "--db", db, "--limit", "3"]) == 0
+    search_out = capsys.readouterr().out
+    assert "Search: search engine" in search_out
+    assert "alpha.txt" in search_out
+    assert "BM25" in search_out
+
+    assert main(["search", '"search engine"', "--db", db]) == 0
+    phrase_out = capsys.readouterr().out
+    assert "phrases: search engine" in phrase_out
+
+    assert main(["search", "c++", "--db", db]) == 0
+    assert "c++" in capsys.readouterr().out
+
+    assert main(["stats", "--db", db]) == 0
+    stats_out = capsys.readouterr().out
+    assert "watcher" in stats_out
+    assert "scanned 4" in stats_out
+
+
+def test_cli_errors_are_clean(tmp_path: Path, capsys) -> None:
+    assert main(["index", str(tmp_path / "missing")]) == 1
+    assert "folder not found" in capsys.readouterr().err
+
+    db = str(tmp_path / "empty.db")
+    assert main(["search", "search", "--db", db]) == 1
+    assert "No index yet" in capsys.readouterr().out
+
+
+def test_cli_help_works_without_a_core_import(capsys) -> None:
+    try:
+        main(["--help"])
+    except SystemExit as exit_info:
+        assert exit_info.code == 0
+    assert "mini-search" in capsys.readouterr().out
