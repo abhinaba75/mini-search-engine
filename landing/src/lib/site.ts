@@ -1,9 +1,9 @@
 export const REPO = "https://github.com/abhinaba75/mini-search-engine";
 export const RELEASES = `${REPO}/releases`;
-export const LATEST = `${REPO}/releases/tag/v1.1.2`;
-export const VERSION = "v1.1.2";
+export const LATEST = `${REPO}/releases/tag/v1.1.3`;
+export const VERSION = "v1.1.3";
 
-const ASSET = `${REPO}/releases/download/v1.1.2`;
+const ASSET = `${REPO}/releases/download/v1.1.3`;
 
 export type Platform = {
   id: string;
