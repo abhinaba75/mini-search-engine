@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import importlib.metadata
+import logging
 import os
 import platform
 import sqlite3
@@ -22,6 +23,22 @@ from .settings import SettingsStore
 
 OpenPath = Callable[[Path], None]
 RevealPath = Callable[[Path], None]
+
+logger = logging.getLogger(__name__)
+
+# ``choose folder`` needs no Automation permission and runs out of process, so
+# it works even though the JS bridge calls this from a worker thread.
+_MAC_FOLDER_SCRIPT = (
+    "on run argv\n"
+    "  try\n"
+    '    set chosen to choose folder with prompt "Choose a folder to index" '
+    "default location (POSIX file (item 1 of argv))\n"
+    "    return POSIX path of chosen\n"
+    "  on error number -128\n"
+    '    return ""\n'
+    "  end try\n"
+    "end run\n"
+)
 
 
 def _default_open(path: Path) -> None:
@@ -46,7 +63,7 @@ def _app_version() -> str:
     try:
         return importlib.metadata.version("mini-search-engine")
     except importlib.metadata.PackageNotFoundError:
-        return "1.0.0"
+        return "1.1.1"
 
 
 class DesktopBridge:
@@ -100,8 +117,45 @@ class DesktopBridge:
         return {"ok": True}
 
     # ---------------------------------------------------------------- native
-    def pick_folder(self) -> str | None:
-        """Open the native folder picker. Returns a path or ``None``."""
+    def _accept_folder(self, path: str) -> str | None:
+        if not path or not Path(path).is_dir():
+            return None
+        try:
+            self.settings_store.remember_folder(path)
+        except OSError:
+            pass
+        return path
+
+    def _macos_choose_folder(self) -> str | None:
+        """Run the system folder chooser through osascript.
+
+        Returns ``""`` when the user cancels and ``None`` when the chooser could
+        not run, so the caller can fall back to the webview dialog.
+        """
+        settings = self.settings_store.load()
+        start = settings.last_folder or str(Path.home())
+        if not Path(start).is_dir():
+            start = str(Path.home())
+
+        try:
+            completed = subprocess.run(
+                ["osascript", "-e", _MAC_FOLDER_SCRIPT, start],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            logger.warning("macOS folder chooser could not start: %s", exc)
+            return None
+        if completed.returncode != 0:
+            logger.warning(
+                "macOS folder chooser exited with status %s", completed.returncode
+            )
+            return None
+        path = completed.stdout.strip()
+        return os.path.normpath(path) if path else ""
+
+    def _webview_choose_folder(self) -> str | None:
         import webview
 
         if self.window is None:
@@ -124,14 +178,23 @@ class DesktopBridge:
         if not selected:
             return None
         path = selected[0] if isinstance(selected, (list, tuple)) else selected
-        path = str(path)
-        if not Path(path).is_dir():
+        return str(path)
+
+    def pick_folder(self) -> str | None:
+        """Open the native folder picker. Returns a path or ``None``."""
+        if self.window is None:
             return None
-        try:
-            self.settings_store.remember_folder(path)
-        except OSError:
-            pass
-        return path
+
+        if sys.platform == "darwin":
+            chosen = self._macos_choose_folder()
+            if chosen == "":
+                return None
+            if chosen:
+                logger.debug("Folder chosen through osascript")
+                return self._accept_folder(chosen)
+            logger.debug("Falling back to the webview folder dialog")
+
+        return self._accept_folder(self._webview_choose_folder() or "")
 
     def sample_folder(self) -> str | None:
         """Create the bundled sample corpus in the user data directory."""
