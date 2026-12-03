@@ -19,6 +19,7 @@ import secrets
 import sys
 from typing import Any
 
+from . import __version__
 from .bridge import DesktopBridge
 from .logging_setup import configure_logging
 from .menu import build_menu
@@ -38,7 +39,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--self-test", action="store_true", help="start, probe, and stop without a window")
     parser.add_argument("--data-dir", help="portable data directory override")
     parser.add_argument("--debug", action="store_true", help="verbose desktop logging")
-    parser.add_argument("--version", action="version", version="MiniSearch 1.1.2")
+    parser.add_argument(
+        "--version", action="version", version=f"MiniSearch {__version__}"
+    )
     return parser.parse_args(argv)
 
 
@@ -169,7 +172,7 @@ def run_desktop(args: argparse.Namespace, paths: DesktopPaths) -> int:
             sample_source=demo_notes_dir(),
             data_dir=paths.data_dir,
             log_path=paths.log_path,
-            app_version="1.1.2",
+            app_version=__version__,
         )
         # Create the About window before the event loop. A native menu callback
         # can then simply show it; create_window() after start() is not reliably

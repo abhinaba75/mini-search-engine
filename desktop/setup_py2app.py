@@ -41,6 +41,8 @@ for extra in (ROOT, ROOT / "src"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
+from desktop import __version__  # noqa: E402  (after the sys.path setup)
+
 APP = [str(ROOT / "desktop" / "MiniSearch.py")]
 RESOURCES = [
     str(ROOT / "frontend"),
@@ -87,8 +89,8 @@ OPTIONS = {
         "CFBundleName": "MiniSearch",
         "CFBundleDisplayName": "MiniSearch",
         "CFBundleIdentifier": "io.github.abhinaba75.minisearch",
-        "CFBundleShortVersionString": "1.1.2",
-        "CFBundleVersion": "1.1.2",
+        "CFBundleShortVersionString": __version__,
+        "CFBundleVersion": __version__,
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
         "NSRequiresAquaSystemAppearance": False,
