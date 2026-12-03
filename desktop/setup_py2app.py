@@ -17,6 +17,25 @@ from pathlib import Path
 
 from setuptools import setup
 
+
+def _cmdclass() -> dict[str, type]:
+    """Return a py2app command that tolerates project metadata.
+
+    setuptools copies ``[project].dependencies`` from ``pyproject.toml`` into
+    ``Distribution.install_requires``, and py2app refuses to build when that
+    attribute is set. The dependencies are already installed and are bundled
+    through ``packages``/``includes``, so clear the field for this command.
+    """
+    from py2app.build_app import py2app as py2app_command
+
+    class Py2AppCommand(py2app_command):
+        def finalize_options(self) -> None:
+            self.distribution.install_requires = []
+            super().finalize_options()
+
+    return {"py2app": Py2AppCommand}
+
+
 ROOT = Path(__file__).resolve().parents[1]
 for extra in (ROOT, ROOT / "src"):
     if str(extra) not in sys.path:
@@ -76,5 +95,6 @@ setup(
     name="MiniSearch",
     app=APP,
     options={"py2app": OPTIONS},
+    cmdclass=_cmdclass(),
     setup_requires=["py2app"],
 )
