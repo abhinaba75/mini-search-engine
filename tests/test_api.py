@@ -132,11 +132,14 @@ def test_frontend_and_static_assets_are_served(client) -> None:
     assert test_client.get("/static/app.js").status_code == 200
 
 
-def test_mock_engine_satisfies_the_same_api() -> None:
+def test_mock_engine_satisfies_the_same_api(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "bm25-explained.md").write_text("BM25 ranking notes.\n", encoding="utf-8")
     app = create_app(MockSearchEngine())
     with TestClient(app) as mock_client:
         assert mock_client.get("/api/health").json()["indexed"] is False
-        indexed = mock_client.post("/api/index", json={"folder_path": "./demo_notes"})
+        indexed = mock_client.post("/api/index", json={"folder_path": str(folder)})
         assert indexed.status_code == 200
         assert indexed.json()["indexed_count"] == 5
         response = mock_client.get("/api/search", params={"q": "bm25"})
