@@ -1,6 +1,7 @@
 # Mini Search Engine
 
-A local, explainable full-text search engine over a folder of text notes.
+A local, explainable full-text search engine over a folder of notes, documents
+and source code.
 
 **Python 3.10+ · SQLite FTS5 · Lucene BM25 · FastAPI · zero-build HTML/CSS/JS**
 
@@ -22,6 +23,21 @@ The demo folder contains 25 topical notes, six tricky-but-valid files
 (UTF-16 BOM, Latin-1 accents, nested folders, literal `<script>` text, a
 dense/sparse ranking pair) and five files that a resilient reader must skip
 and explain (empty, whitespace-only, fake PNG, chmod-000, broken symlink).
+
+## What gets indexed
+
+The reader accepts these files recursively and ignores everything else:
+
+| Kind | Extensions | How the text is obtained |
+| --- | --- | --- |
+| Notes | `.txt` `.md` `.markdown` `.text` `.rst` `.log` `.org` `.csv` `.tsv` | decoded directly: BOM → strict UTF-8 → charset detection → Latin-1 |
+| Web | `.html` `.htm` `.xhtml` | tags, `<script>` and `<style>` stripped |
+| Office | `.docx` | `w:t` runs read from `word/document.xml` inside the ZIP |
+| PDF | `.pdf` | page text via `pypdf`; scanned PDFs are reported, not OCR'd |
+| Code and structured text | `.py` `.js` `.ts` `.tsx` `.jsx` `.go` `.rs` `.java` `.c` `.h` `.cpp` `.cs` `.rb` `.php` `.swift` `.sql` `.sh` `.json` `.yaml` `.toml` `.xml` `.css` and more | read verbatim |
+
+Images (`.png`, `.jpg`, …) hold no text and are skipped silently. Full-text
+search of images or scanned PDFs needs OCR, which is deliberately not bundled.
 
 ## Desktop app
 
@@ -123,8 +139,8 @@ Each file is read inside its own guards; one bad file never aborts the scan.
 
 | Reason | When |
 | --- | --- |
-| `empty_file` | 0 bytes, whitespace-only, or no searchable words |
-| `binary_file` | NUL byte or >30% non-text control bytes after the BOM check |
+| `empty_file` | 0 bytes, whitespace-only, no searchable words, or a document with no extractable text (e.g. a scanned PDF) |
+| `binary_file` | NUL byte or >30% non-text control bytes after the BOM check, or an unreadable PDF/DOCX container |
 | `permission_denied` | `[Errno 13]` while opening |
 | `unreadable_encoding` | a BOM was present but decoding failed at every fallback |
 | `file_too_large` | above the 10 MB limit |
@@ -172,6 +188,7 @@ src/search_engine/
   contracts.py      frozen Pydantic models + SearchServiceProtocol
   textproc.py       tokenizer, Porter stemmer, phrase positions
   ingestion.py      defensive folder reader + skip diagnostics
+  extract.py        HTML, DOCX and PDF text extraction
   storage.py        SQLite WAL, FTS5, postings, incremental upsert/prune
   query_parser.py   safe query grammar and FTS5 clause builder
   ranking.py        explainable Lucene BM25 + boosts
@@ -184,7 +201,7 @@ src/search_engine/
   cli.py            index / search / serve / stats
 frontend/           index.html, styles.css, app.js (no build step)
 scripts/            deterministic demo corpus generator
-tests/              138 tests: parser safety, IDF boundary, BOM, XSS, API, CLI
+tests/              144 tests: parser safety, IDF boundary, BOM, XSS, API, CLI, extraction
 benchmarks/         indexing throughput + P50/P95 latency
 docs/slides.md      7-slide Marp deck for the presentation
 SPEC.md              frozen functional/technical specification
@@ -233,7 +250,9 @@ Test coverage highlights:
 - **Lexical matching only.** `car` will not find `automobile`; the clean next
   step is local embeddings + Reciprocal Rank Fusion (`k = 60`) over the same
   candidates, with BM25 kept for explainability.
-- **Text notes only.** No PDF/Office extraction, no OCR, no web crawling.
+- **Text extraction only.** PDF, Word, HTML and source code are converted to
+  plain text before indexing. Images and scanned PDFs need OCR, which is not
+  bundled; no web crawling.
 - **In-memory BM25 statistics per query** are computed from SQLite; at personal
   note scale this stays well under 150 ms even at 2,000 files.
 
@@ -250,7 +269,7 @@ The project is MIT-licensed; see [`LICENSE`](LICENSE) and
   re-implemented in `textproc.py` for Python-side term statistics.
 - **FastAPI** (MIT), **uvicorn** (BSD), **Pydantic** (MIT),
   **charset-normalizer** (MIT), **rapidfuzz** (MIT), **watchdog** (Apache-2.0),
-  **pytest** (MIT), **httpx** (BSD).
+  **pypdf** (BSD-3-Clause), **pytest** (MIT), **httpx** (BSD).
 
 The application layers — reader, parser, ranking, snippets, storage schema,
 engine, API, UI and demo corpus — are original code written for this project.

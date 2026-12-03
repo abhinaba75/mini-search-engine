@@ -19,6 +19,7 @@ license texts in the artifact.
 | charset-normalizer | MIT | https://github.com/jawah/charset_normalizer |
 | RapidFuzz | MIT | https://github.com/rapidfuzz/RapidFuzz |
 | watchdog | Apache-2.0 | https://github.com/gorakhargosh/watchdog |
+| pypdf | BSD-3-Clause | https://github.com/py-pdf/pypdf |
 | platformdirs | MIT | https://github.com/platformdirs/platformdirs |
 | pywebview | BSD-3-Clause | https://github.com/r0x0r/pywebview |
 | PySide6 / Qt 6 | LGPL-3.0 (or GPL-3.0 / commercial) | https://www.qt.io/qt-for-python |
@@ -56,7 +57,7 @@ The full texts used by the distributed desktop build are included in
 [`LICENSES/`](LICENSES/):
 
 - [`MIT.txt`](LICENSES/MIT.txt) — MiniSearch, FastAPI, Pydantic, RapidFuzz, platformdirs, py2app, pytest
-- [`BSD-3-Clause.txt`](LICENSES/BSD-3-Clause.txt) — Starlette, Uvicorn, HTTPX, pywebview
+- [`BSD-3-Clause.txt`](LICENSES/BSD-3-Clause.txt) — Starlette, Uvicorn, HTTPX, pypdf, pywebview
 - [`Apache-2.0.txt`](LICENSES/Apache-2.0.txt) — watchdog
 - [`LGPL-3.0.txt`](LICENSES/LGPL-3.0.txt) — PySide6 / Qt 6
 - [`GPL-2.0.txt`](LICENSES/GPL-2.0.txt) and [`GPL-3.0.txt`](LICENSES/GPL-3.0.txt) — PyInstaller and the alternative Qt licensing terms

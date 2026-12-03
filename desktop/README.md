@@ -153,7 +153,7 @@ indexed on startup. Notes are never written to.
 ## Deliberately out of scope
 
 Signed installers, auto-updates, tray/global hotkey, a WebView2 fixed-version
-payload, multi-folder libraries, PDF/Office ingestion and cloud sync. The
+payload, multi-folder libraries, OCR and cloud sync. The
 original proposal's Ranking Lab, filters and search history are also not part
 of this pass; pagination and the explainable ranking panel already ship.
 
