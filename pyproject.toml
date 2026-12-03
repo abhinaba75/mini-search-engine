@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mini-search-engine"
-version = "1.1.1"
+version = "1.1.2"
 description = "Local mini search engine: SQLite FTS5 + Lucene BM25, FastAPI and a zero-build web UI."
 readme = "README.md"
 requires-python = ">=3.10"
