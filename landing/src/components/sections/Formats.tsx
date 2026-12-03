@@ -88,7 +88,7 @@ export function Formats() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/80 bg-paper-deep/40 px-5 py-3 font-mono text-[9.5px] text-muted-foreground">
-                <span>sample run · 31 scanned · 26 indexed</span>
+                <span>sample run · 36 scanned · 31 indexed</span>
                 <span className="text-clay">5 skipped, explained</span>
               </div>
             </div>

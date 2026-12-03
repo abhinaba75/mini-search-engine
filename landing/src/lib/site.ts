@@ -1,9 +1,9 @@
 export const REPO = "https://github.com/abhinaba75/mini-search-engine";
 export const RELEASES = `${REPO}/releases`;
-export const LATEST = `${REPO}/releases/tag/v1.1.1`;
-export const VERSION = "v1.1.1";
+export const LATEST = `${REPO}/releases/tag/v1.1.2`;
+export const VERSION = "v1.1.2";
 
-const ASSET = `${REPO}/releases/download/v1.1.1`;
+const ASSET = `${REPO}/releases/download/v1.1.2`;
 
 export type Platform = {
   id: string;
@@ -56,7 +56,7 @@ export const CHECKSUMS = `${ASSET}/SHA256SUMS.txt`;
 
 export const STATS = [
   { value: "0", label: "network requests at runtime" },
-  { value: "144", label: "tests in the suite" },
+  { value: "178", label: "tests in the suite" },
   { value: "82 ms", label: "P50 search at 500 notes" },
   { value: "1", label: "SQLite file is the index" },
 ];
@@ -129,7 +129,7 @@ export const TERMINAL_LINES = [
   { text: "mini-search serve demo_notes --watch", kind: "cmd" as const },
   { text: "", kind: "gap" as const },
   { text: "Indexed /Users/you/notes/demo_notes", kind: "ok" as const },
-  { text: "  scanned 31 · indexed 26 · skipped 5 · 5,478 tokens", kind: "dim" as const },
+  { text: "  scanned 36 · indexed 31 · skipped 5 · 5,478 tokens", kind: "dim" as const },
   { text: "  Uvicorn running on http://127.0.0.1:8000", kind: "dim" as const },
   { text: "", kind: "gap" as const },
   { text: "GET /api/search?q=ranking -draft", kind: "cmd" as const },
