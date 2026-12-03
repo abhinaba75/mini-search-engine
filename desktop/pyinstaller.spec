@@ -39,6 +39,7 @@ hiddenimports = [
     "uvicorn.protocols.websockets.auto",
     "uvicorn.lifespan.on",
     "watchdog.observers.polling",
+    "pypdf",
 ] + PYWEBVIEW_HIDDEN + QTPY_HIDDEN
 
 a = Analysis(  # noqa: F821 - supplied by PyInstaller

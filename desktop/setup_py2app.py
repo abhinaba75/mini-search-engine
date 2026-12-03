@@ -57,6 +57,7 @@ OPTIONS = {
         # static module graph misses it and the frozen server fails on the
         # first threadpool call. Copy the whole package instead.
         "anyio",
+        "pypdf",
         "desktop",
         "search_engine",
         "uvicorn",
@@ -82,8 +83,8 @@ OPTIONS = {
         "CFBundleName": "MiniSearch",
         "CFBundleDisplayName": "MiniSearch",
         "CFBundleIdentifier": "io.github.abhinaba75.minisearch",
-        "CFBundleShortVersionString": "1.0.0",
-        "CFBundleVersion": "1.0.0",
+        "CFBundleShortVersionString": "1.1.0",
+        "CFBundleVersion": "1.1.0",
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
         "NSRequiresAquaSystemAppearance": False,
