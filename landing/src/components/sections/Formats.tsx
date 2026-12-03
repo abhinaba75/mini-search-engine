@@ -11,7 +11,7 @@ export function Formats() {
           <div>
             <Reveal>
               <Eyebrow>What gets indexed</Eyebrow>
-              <h2 className="mt-4 font-serif text-[clamp(2.45rem,4.6vw,3.85rem)] leading-[0.97] tracking-[-0.022em]">
+              <h2 className="mt-4 font-display text-[clamp(2.45rem,4.6vw,3.85rem)] leading-[0.97] tracking-[-0.022em]">
                 Your folder is
                 <br />
                 a mess. <em className="italic text-brand">Good.</em>
@@ -65,11 +65,11 @@ export function Formats() {
                   <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
                     Folder health
                   </p>
-                  <h3 className="mt-1 font-serif text-[1.6rem] leading-none">
+                  <h3 className="mt-1 font-display text-[1.6rem] leading-none">
                     Every skip has a reason.
                   </h3>
                 </div>
-                <span className="rounded-full border border-clay/20 bg-clay/[0.07] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-clay">
+                <span className="rounded-none border border-clay/20 bg-clay/[0.07] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-clay">
                   7 reasons
                 </span>
               </div>
@@ -94,7 +94,7 @@ export function Formats() {
             </div>
 
             <div className="mt-4 flex items-start gap-3 rounded-xl border border-brand/15 bg-brand-soft/40 px-4 py-3.5">
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-brand text-paper">
+              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-none bg-brand text-paper">
                 <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
                   <path d="m5 12 5 5 9-10" />
                 </svg>

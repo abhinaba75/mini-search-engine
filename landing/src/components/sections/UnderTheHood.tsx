@@ -42,7 +42,7 @@ export function UnderTheHood() {
           <div>
             <Reveal>
               <Eyebrow>Under the hood</Eyebrow>
-              <h2 className="mt-4 font-serif text-[clamp(2.45rem,4.6vw,3.85rem)] leading-[0.97] tracking-[-0.022em]">
+              <h2 className="mt-4 font-display text-[clamp(2.45rem,4.6vw,3.85rem)] leading-[0.97] tracking-[-0.022em]">
                 A small engine.
                 <br />
                 <em className="italic text-brand">Deliberately.</em>
@@ -64,7 +64,7 @@ export function UnderTheHood() {
                         className="absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px bg-line"
                       />
                     )}
-                    <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border border-line bg-card font-mono text-[10px] text-brand">
+                    <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-none border border-line bg-card font-mono text-[10px] text-brand">
                       {item.step}
                     </span>
                     <div className="pt-0.5">
@@ -82,7 +82,7 @@ export function UnderTheHood() {
           </div>
 
           <Reveal delay={80}>
-            <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-[0_24px_60px_-40px_rgba(23,23,15,0.4)]">
+            <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-none">
               <div className="flex items-center justify-between gap-3 border-b border-line/80 px-4 py-3">
                 <span className="inline-flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted-foreground">
                   <Terminal className="size-3.5 text-brand" aria-hidden="true" />
@@ -92,25 +92,23 @@ export function UnderTheHood() {
               </div>
 
               <Tabs value={tab} onValueChange={(value) => setTab(value as SnippetKey)} className="p-4">
-                <TabsList className="h-9 w-full justify-start rounded-lg bg-paper-deep p-1">
-                  <TabsTrigger
-                    value="cli"
-                    className="rounded-md px-3 text-[12px] data-[state=active]:bg-card data-[state=active]:shadow-sm"
-                  >
-                    CLI
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="api"
-                    className="rounded-md px-3 text-[12px] data-[state=active]:bg-card data-[state=active]:shadow-sm"
-                  >
-                    REST API
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="source"
-                    className="rounded-md px-3 text-[12px] data-[state=active]:bg-card data-[state=active]:shadow-sm"
-                  >
-                    From source
-                  </TabsTrigger>
+                <TabsList
+                  variant="line"
+                  className="h-10 w-full justify-start gap-6 rounded-none border-b border-line bg-transparent p-0"
+                >
+                  {([
+                    ["cli", "CLI"],
+                    ["api", "REST API"],
+                    ["source", "From source"],
+                  ] as const).map(([value, label]) => (
+                    <TabsTrigger
+                      key={value}
+                      value={value}
+                      className="flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 pb-2 text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground shadow-none data-[state=active]:border-ink data-[state=active]:bg-transparent data-[state=active]:text-ink data-[state=active]:shadow-none"
+                    >
+                      {label}
+                    </TabsTrigger>
+                  ))}
                 </TabsList>
 
                 {(Object.keys(SNIPPETS) as SnippetKey[]).map((key) => (
@@ -118,9 +116,9 @@ export function UnderTheHood() {
                     <div className="overflow-hidden rounded-xl border border-white/10 bg-[#14140f]">
                       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
                         <span className="flex gap-1" aria-hidden="true">
-                          <span className="size-1.5 rounded-full bg-[#5a574c]" />
-                          <span className="size-1.5 rounded-full bg-[#5a574c]" />
-                          <span className="size-1.5 rounded-full bg-[#5a574c]" />
+                          <span className="size-1.5 rounded-none bg-[#5a574c]" />
+                          <span className="size-1.5 rounded-none bg-[#5a574c]" />
+                          <span className="size-1.5 rounded-none bg-[#5a574c]" />
                         </span>
                         <span className="font-mono text-[9.5px] text-[#8f8a7b]">{FILES[key]}</span>
                       </div>
@@ -132,7 +130,7 @@ export function UnderTheHood() {
                                 <span className="text-[#7a7568]">{line}</span>
                               ) : line.startsWith("python") || line.startsWith("pip") || line.startsWith("mini-search") || line.startsWith("curl") ? (
                                 <span>
-                                  <span className="mr-2 select-none text-[#5f8f7e]">$</span>
+                                  <span className="mr-2 select-none text-[#ff7a85]">$</span>
                                   {line}
                                 </span>
                               ) : (

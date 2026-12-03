@@ -14,9 +14,9 @@ export function Faq() {
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <Reveal>
-            <div className="lg:sticky lg:top-24">
+            <div className="lg:sticky lg:top-[132px]">
               <Eyebrow>Straight answers</Eyebrow>
-              <h2 className="mt-4 font-serif text-[clamp(2.45rem,4.6vw,3.85rem)] leading-[0.97] tracking-[-0.022em]">
+              <h2 className="mt-4 font-display text-[clamp(2.45rem,4.6vw,3.85rem)] leading-[0.97] tracking-[-0.022em]">
                 The limits,
                 <br />
                 <em className="italic text-brand">in writing.</em>
@@ -47,10 +47,10 @@ export function Faq() {
                     value={`item-${index}`}
                     className="border-line/70 last:border-0"
                   >
-                    <AccordionTrigger className="gap-4 py-4 text-left text-[14.5px] font-medium leading-snug hover:no-underline">
+                    <AccordionTrigger className="gap-4 py-4 text-left text-[10.5px] font-medium uppercase leading-snug tracking-[0.1em] hover:no-underline">
                       {faq.q}
                     </AccordionTrigger>
-                    <AccordionContent className="pb-4 pr-6 text-[13px] leading-[1.7] text-muted-foreground">
+                    <AccordionContent className="pb-4 pr-6 text-[12px] leading-[1.7] text-muted-foreground">
                       {faq.a}
                     </AccordionContent>
                   </AccordionItem>

@@ -17,7 +17,7 @@ type FeatureCardProps = {
 function FeatureCard({ icon, kicker, title, children, footer, className, delay }: FeatureCardProps) {
   return (
     <Reveal delay={delay} className={className}>
-      <article className="group flex h-full flex-col rounded-2xl border border-line/90 bg-card p-6 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-30px_rgba(23,23,15,0.4)]">
+      <article className="group flex h-full flex-col rounded-2xl border border-line/90 bg-card p-6 transition duration-300 hover:-translate-y-0.5 hover:shadow-none">
         <div className="flex items-start justify-between gap-3">
           <span className="grid size-9 place-items-center rounded-[10px] bg-brand-soft text-brand transition-colors group-hover:bg-brand group-hover:text-paper">
             {icon}
@@ -27,7 +27,7 @@ function FeatureCard({ icon, kicker, title, children, footer, className, delay }
           </span>
         </div>
 
-        <h3 className="mt-5 font-serif text-[1.65rem] leading-[1.1] tracking-[-0.01em]">
+        <h3 className="mt-5 font-display text-[1.65rem] leading-[1.1] tracking-[-0.01em]">
           {title}
         </h3>
         <div className="mt-2.5 text-[13.5px] leading-[1.65] text-muted-foreground">{children}</div>
@@ -57,7 +57,7 @@ export function Features() {
         <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-end">
           <Reveal>
             <Eyebrow>Why it feels different</Eyebrow>
-            <h2 className="mt-4 font-serif text-[clamp(2.45rem,4.8vw,3.9rem)] leading-[0.97] tracking-[-0.022em]">
+            <h2 className="mt-4 font-display text-[clamp(2.45rem,4.8vw,3.9rem)] leading-[0.97] tracking-[-0.022em]">
               Search that
               <br />
               <em className="italic text-brand">shows its work.</em>
@@ -141,7 +141,7 @@ export function Features() {
             No account, no telemetry, no model download. One loopback process and one SQLite
             file answer every query.
             <div className="flex items-end justify-between">
-              <span className="font-serif text-[2.6rem] leading-none text-brand">0</span>
+              <span className="font-display text-[2.6rem] leading-none text-brand">0</span>
               <span className="pb-1 font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground">
                 requests
                 <br />

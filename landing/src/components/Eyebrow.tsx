@@ -11,14 +11,14 @@ export function Eyebrow({ children, tone = "light", className }: EyebrowProps) {
   return (
     <p
       className={cn(
-        "flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[0.2em]",
-        tone === "dark" ? "text-[#b5b0a0]" : "text-muted-foreground",
+        "flex items-center gap-2 font-mono text-[8.5px] font-medium uppercase tracking-[0.22em]",
+        tone === "dark" ? "text-paper/55" : "text-muted-foreground",
         className,
       )}
     >
       <span
         aria-hidden="true"
-        className={cn("size-1.5 rounded-full", tone === "dark" ? "bg-sun" : "bg-brand")}
+        className={cn("size-1.5", tone === "dark" ? "bg-brand" : "bg-brand")}
       />
       {children}
     </p>
