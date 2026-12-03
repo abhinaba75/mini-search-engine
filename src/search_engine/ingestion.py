@@ -18,6 +18,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .contracts import SkipReason, SkippedFile
+from .extract import (
+    DOCX_EXTENSIONS,
+    HTML_EXTENSIONS,
+    PDF_EXTENSIONS,
+    SOURCE_EXTENSIONS,
+    ExtractionError,
+    extract_docx,
+    extract_pdf,
+    html_to_text,
+)
 from .textproc import token_counts
 
 DEFAULT_MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -26,6 +36,12 @@ DEFAULT_MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
 # than reported as a failure (a notes folder often contains images or config).
 TEXT_EXTENSIONS = frozenset(
     {".txt", ".md", ".markdown", ".text", ".rst", ".log", ".org", ".csv", ".tsv"}
+)
+
+# Everything the reader accepts, including formats whose text must first be
+# pulled out of a markup tree, a ZIP container or a PDF object graph.
+SUPPORTED_EXTENSIONS = (
+    TEXT_EXTENSIONS | SOURCE_EXTENSIONS | HTML_EXTENSIONS | PDF_EXTENSIONS | DOCX_EXTENSIONS
 )
 
 _SKIP_DIRS = frozenset(
@@ -154,7 +170,23 @@ def _decode_bytes(raw: bytes) -> tuple[str, str]:
         ) from exc
 
 
-def _read_file(path: str, folder: Path, max_bytes: int) -> ExtractedDocument:
+def _extract_text(raw: bytes, suffix: str, max_bytes: int) -> tuple[str, str]:
+    """Return ``(text, encoding)`` for a supported file's bytes."""
+    try:
+        if suffix in PDF_EXTENSIONS:
+            return extract_pdf(raw), "pdf"
+        if suffix in DOCX_EXTENSIONS:
+            return extract_docx(raw, max_bytes), "docx"
+    except ExtractionError as exc:
+        raise _SkipFile(exc.reason, exc.detail) from exc
+
+    text, encoding = _decode_bytes(raw)
+    if suffix in HTML_EXTENSIONS:
+        return html_to_text(text), encoding
+    return text, encoding
+
+
+def _read_file(path: str, folder: Path, max_bytes: int, suffix: str) -> ExtractedDocument:
     name = os.path.basename(path)
     try:
         lst = os.lstat(path)
@@ -221,8 +253,15 @@ def _read_file(path: str, folder: Path, max_bytes: int) -> ExtractedDocument:
             f"File grew beyond the {max_bytes // (1024 * 1024)} MB limit while reading.",
         )
 
-    text, encoding = _decode_bytes(raw)
+    text, encoding = _extract_text(raw, suffix, max_bytes)
     if not text.strip():
+        if suffix in PDF_EXTENSIONS:
+            raise _SkipFile(
+                "empty_file",
+                "No extractable text — the PDF may be a scan of images.",
+            )
+        if suffix in DOCX_EXTENSIONS:
+            raise _SkipFile("empty_file", "The Word document body contains no text.")
         raise _SkipFile("empty_file", "File contains only whitespace.")
 
     terms = token_counts(text)
@@ -296,14 +335,15 @@ def scan_folder(
         for name in sorted(filenames):
             if name.startswith("."):
                 continue
-            if Path(name).suffix.lower() not in TEXT_EXTENSIONS:
+            suffix = Path(name).suffix.lower()
+            if suffix not in SUPPORTED_EXTENSIONS:
                 continue
 
             path = os.path.join(root, name)
             result.total_scanned += 1
             result.scanned_paths.add(os.path.abspath(path))
             try:
-                result.documents.append(_read_file(path, folder, max_file_bytes))
+                result.documents.append(_read_file(path, folder, max_file_bytes, suffix))
             except _SkipFile as skip:
                 result.skipped.append(
                     SkippedFile(

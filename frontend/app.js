@@ -240,7 +240,7 @@
     if (kind === "fresh") {
       title.textContent = "Index a folder to begin";
       body.textContent =
-        "Point MiniSearch at a folder of .txt or .md notes. Everything is read, indexed and ranked locally — no uploads, no daemon.";
+        "Point MiniSearch at a folder of notes and documents — text, Markdown, PDF, Word, HTML or source code. Everything is read, indexed and ranked locally — no uploads, no daemon.";
       const hint = el("span", "example-hint");
       hint.append(document.createTextNode("Suggested folder: "));
       hint.append(el("code", "", "./demo_notes"));
