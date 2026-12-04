@@ -221,3 +221,33 @@ def test_watcher_indexes_a_new_note(
     finally:
         indexed_engine.stop_watching()
     assert indexed_engine.get_stats().watcher_active is False
+
+
+def test_delete_database_removes_files_and_allows_reindexing(
+    tmp_path: Path, notes_folder: Path
+) -> None:
+    db_path = tmp_path / "delete.db"
+    engine = MiniSearchEngine(db_path)
+    try:
+        stats = engine.index_folder(str(notes_folder))
+        assert stats.indexed_count == 4
+        assert db_path.is_file()
+
+        freed = engine.delete_database()
+        assert freed > 0
+        assert not db_path.exists()
+        assert not Path(f"{db_path}-wal").exists()
+        assert not Path(f"{db_path}-shm").exists()
+
+        # Reading stats/search must not recreate an empty database file.
+        assert engine.get_stats() is None
+        assert engine.search("search").total_hits == 0
+        assert not db_path.exists()
+
+        # Re-indexing recreates the database cleanly.
+        reindexed = engine.index_folder(str(notes_folder))
+        assert reindexed.indexed_count == 4
+        assert db_path.is_file()
+        assert engine.search("search engine").total_hits >= 3
+    finally:
+        engine.close()

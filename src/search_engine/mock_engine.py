@@ -545,3 +545,8 @@ class MockSearchEngine:
         self._watching = False
         if self._stats is not None:
             self._stats.watcher_active = False
+
+    def delete_database(self) -> int:
+        self._watching = False
+        self._stats = None
+        return 0

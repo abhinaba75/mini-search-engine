@@ -485,6 +485,13 @@ class MiniSearchEngine:
             logger.exception("Live re-index failed for %s", folder)
 
     # ------------------------------------------------------------------ cleanup
+    def delete_database(self) -> int:
+        """Stop any folder watcher and delete the SQLite database files."""
+        self.stop_watching()
+        with self._lock:
+            self._vocabulary_cache = None
+            return self._storage.delete_database()
+
     def close(self) -> None:
         self.stop_watching()
 

@@ -127,9 +127,34 @@ def test_frontend_and_static_assets_are_served(client) -> None:
     assert page.status_code == 200
     assert "text/html" in page.headers["content-type"]
     assert "MiniSearch" in page.text
+    assert 'id="delete-db-btn"' in page.text
 
     assert test_client.get("/static/styles.css").status_code == 200
     assert test_client.get("/static/app.js").status_code == 200
+
+
+def test_delete_index_endpoint_removes_database_and_resets_stats(
+    client, notes_folder: Path
+) -> None:
+    test_client, engine = client
+    db_path = Path(engine.db_path)
+    assert test_client.post("/api/index", json={"folder_path": str(notes_folder)}).status_code == 200
+    assert db_path.is_file()
+    assert test_client.get("/api/health").json()["indexed"] is True
+
+    deleted = test_client.delete("/api/index")
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+    assert deleted.json()["freed_bytes"] > 0
+    assert not db_path.exists()
+
+    assert test_client.get("/api/health").json() == {"status": "ok", "indexed": False}
+    assert test_client.get("/api/stats").json() == {"indexed": False}
+    assert not db_path.exists()
+
+    reindexed = test_client.post("/api/index", json={"folder_path": str(notes_folder)})
+    assert reindexed.status_code == 200
+    assert db_path.is_file()
 
 
 def test_mock_engine_satisfies_the_same_api(tmp_path: Path) -> None:
@@ -146,3 +171,5 @@ def test_mock_engine_satisfies_the_same_api(tmp_path: Path) -> None:
         assert response.status_code == 200
         assert response.json()["total_hits"] >= 1
         assert mock_client.get("/api/documents/1").status_code == 200
+        assert mock_client.delete("/api/index").status_code == 200
+        assert mock_client.get("/api/health").json()["indexed"] is False

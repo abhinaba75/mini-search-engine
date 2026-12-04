@@ -11,6 +11,8 @@
   const indexForm = $("index-form");
   const indexBtn = $("index-btn");
   const indexBtnLabel = $("index-btn-label");
+  const deleteDbBtn = $("delete-db-btn");
+  const deleteDbLabel = $("delete-db-label");
   const healthBadge = $("health-badge");
   const healthText = $("health-text");
   const indexSummary = $("index-summary");
@@ -710,6 +712,7 @@
     state.busy = busy;
     indexBtn.disabled = busy;
     folderInput.disabled = busy;
+    if (deleteDbBtn) deleteDbBtn.disabled = busy;
     indexBtn.setAttribute("aria-busy", String(busy));
     indexBtnLabel.textContent = busy ? "Indexing…" : "Index folder";
     if (busy) {
@@ -757,6 +760,7 @@
     statSkipped.parentElement.classList.toggle("is-warning", skipped > 0);
     statTokens.textContent = formatNumber(stats.total_tokens);
     statDuration.textContent = formatMs(stats.duration_ms);
+    if (deleteDbBtn) deleteDbBtn.hidden = false;
 
     renderSummary(stats);
     storeFolder(folder || folderInput.value);
@@ -772,6 +776,7 @@
   function resetLibraryUI() {
     state.stats = null;
     setSearchEnabled(false);
+    if (deleteDbBtn) deleteDbBtn.hidden = true;
     healthBadge.hidden = true;
     healthBadge.classList.remove("has-skips");
     libraryMetrics.hidden = true;
@@ -820,6 +825,61 @@
       toast(error.message, "error");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function deleteDatabase() {
+    if (state.busy || !state.stats) return;
+    if (
+      !window.confirm(
+        "Delete the local search database? Your original note files will not be touched.",
+      )
+    ) {
+      return;
+    }
+
+    clearTimeout(state.timer);
+    state.busy = true;
+    indexBtn.disabled = true;
+    folderInput.disabled = true;
+    watcherToggle.disabled = true;
+    if (deleteDbBtn) {
+      deleteDbBtn.disabled = true;
+      deleteDbBtn.setAttribute("aria-busy", "true");
+    }
+    if (deleteDbLabel) deleteDbLabel.textContent = "Deleting…";
+
+    try {
+      const result = await api("/api/index", { method: "DELETE" });
+      if (!modal.hidden) closeModal();
+      if (!drawer.hidden) closeDrawer();
+      searchInput.value = "";
+      clearBtn.hidden = true;
+      state.requestSeq += 1;
+      resetResults();
+      resetLibraryUI();
+      showEmptyState("fresh");
+      const freed = Number(result && result.freed_bytes) || 0;
+      toast(
+        freed > 0
+          ? `Deleted search database (${formatBytes(freed)} freed). Your notes were not touched.`
+          : "Deleted search database. Your notes were not touched.",
+        "success",
+      );
+    } catch (error) {
+      toast(`Could not delete database: ${error.message}`, "error");
+    } finally {
+      state.busy = false;
+      indexBtn.disabled = false;
+      folderInput.disabled = false;
+      if (deleteDbBtn) {
+        deleteDbBtn.disabled = false;
+        deleteDbBtn.removeAttribute("aria-busy");
+      }
+      if (deleteDbLabel) deleteDbLabel.textContent = "Delete database";
+      if (state.stats) {
+        watcherToggle.disabled = false;
+      }
     }
   }
 
@@ -1009,6 +1069,7 @@
 
   function bindEvents() {
     indexForm.addEventListener("submit", indexFolder);
+    if (deleteDbBtn) deleteDbBtn.addEventListener("click", deleteDatabase);
     searchInput.addEventListener("input", onSearchInput);
     searchInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {

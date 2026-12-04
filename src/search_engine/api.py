@@ -16,7 +16,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator
+from typing import Any, AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
@@ -122,6 +122,25 @@ def create_app(engine: SearchServiceProtocol | None = None) -> FastAPI:
             raise HTTPException(
                 status_code=500, detail=f"Indexing failed: {exc}"
             ) from exc
+
+    @app.delete("/api/index")
+    def delete_index(
+        service: SearchServiceProtocol = Depends(get_engine),
+    ) -> dict[str, Any]:
+        delete_fn = getattr(service, "delete_database", None)
+        if not callable(delete_fn):
+            raise HTTPException(
+                status_code=501,
+                detail="This search engine does not support deleting its database.",
+            )
+        try:
+            freed_bytes = int(delete_fn() or 0)
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.exception("Failed to delete the search database")
+            raise HTTPException(
+                status_code=500, detail=f"Could not delete database: {exc}"
+            ) from exc
+        return {"deleted": True, "freed_bytes": freed_bytes}
 
     # ------------------------------------------------------------------- stats
     @app.get("/api/stats")

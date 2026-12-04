@@ -93,11 +93,74 @@ class Storage:
 
     def __init__(self, db_path: str | Path) -> None:
         self.db_path = Path(db_path).expanduser()
-        if self.db_path.parent:
-            self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._init_schema()
+        if self._has_db():
+            self._init_schema()
+        else:
+            self._verify_fts5()
 
     # ---------------------------------------------------------------- plumbing
+    def _has_db(self) -> bool:
+        if str(self.db_path) == ":memory:":
+            return True
+        try:
+            return self.db_path.is_file() and self.db_path.stat().st_size > 0
+        except OSError:
+            return False
+
+    def _sidecar_paths(self) -> tuple[Path, ...]:
+        base = str(self.db_path)
+        return (
+            self.db_path,
+            Path(f"{base}-wal"),
+            Path(f"{base}-shm"),
+            Path(f"{base}-journal"),
+        )
+
+    @staticmethod
+    def _verify_fts5() -> None:
+        with closing(sqlite3.connect(":memory:")) as connection:
+            try:
+                connection.execute("CREATE VIRTUAL TABLE _fts5_check USING fts5(x)")
+            except sqlite3.OperationalError as exc:  # pragma: no cover - FTS5 ships with CPython
+                raise RuntimeError(
+                    "SQLite FTS5 is required but unavailable in this Python build. "
+                    "Use the bundled CPython 3.10+ build, which includes FTS5."
+                ) from exc
+
+    def _ensure_schema(self) -> None:
+        if str(self.db_path) == ":memory:":
+            return
+        if not self._has_db():
+            if self.db_path.parent:
+                self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._init_schema()
+
+    def database_size_bytes(self) -> int:
+        """Return total bytes on disk for the SQLite database and its sidecars."""
+        if str(self.db_path) == ":memory:":
+            return 0
+        total = 0
+        for path in self._sidecar_paths():
+            try:
+                total += path.stat().st_size
+            except OSError:
+                pass
+        return total
+
+    def delete_database(self) -> int:
+        """Delete the SQLite database and WAL/SHM sidecars, returning freed bytes."""
+        if str(self.db_path) == ":memory:":
+            return 0
+        freed = 0
+        for path in self._sidecar_paths():
+            try:
+                size = path.stat().st_size
+            except OSError:
+                size = 0
+            path.unlink(missing_ok=True)
+            freed += size
+        return freed
+
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(
             str(self.db_path), timeout=30.0, isolation_level=None
@@ -137,6 +200,7 @@ class Storage:
     ) -> ScanOutcome:
         folder_text = str(folder)
         incoming = {document.path for document in documents}
+        self._ensure_schema()
         connection = self._connect()
         try:
             connection.execute("BEGIN IMMEDIATE")
@@ -257,7 +321,7 @@ class Storage:
 
     # --------------------------------------------------------------- retrieval
     def fts_candidates(self, fts_query: str, limit: int = 20000) -> list[int]:
-        if not fts_query:
+        if not fts_query or not self._has_db():
             return []
         with closing(self._connect()) as connection:
             try:
@@ -277,7 +341,7 @@ class Storage:
 
     def doc_ids_for_terms(self, terms: Sequence[str]) -> set[int]:
         ids: set[int] = set()
-        if not terms:
+        if not terms or not self._has_db():
             return ids
         with closing(self._connect()) as connection:
             for chunk in _chunks(list(dict.fromkeys(terms)), 900):
@@ -291,7 +355,7 @@ class Storage:
 
     def document_frequencies(self, terms: Sequence[str]) -> dict[str, int]:
         frequencies: dict[str, int] = {}
-        if not terms:
+        if not terms or not self._has_db():
             return frequencies
         with closing(self._connect()) as connection:
             for chunk in _chunks(list(dict.fromkeys(terms)), 900):
@@ -314,7 +378,7 @@ class Storage:
         doc_ids: Iterable[int] | None = None,
     ) -> list[tuple[int, str, int]]:
         unique_terms = list(dict.fromkeys(terms))
-        if not unique_terms:
+        if not unique_terms or not self._has_db():
             return []
         term_placeholders = ",".join("?" for _ in unique_terms)
         rows_out: list[tuple[int, str, int]] = []
@@ -349,6 +413,8 @@ class Storage:
         return rows_out
 
     def corpus_stats(self) -> tuple[int, float]:
+        if not self._has_db():
+            return 0, 0.0
         with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT COUNT(*) AS n, AVG(token_count) AS avgdl FROM documents"
@@ -359,7 +425,7 @@ class Storage:
 
     def document_meta(self, doc_ids: Iterable[int]) -> dict[int, DocumentMeta]:
         ids = list(dict.fromkeys(int(doc_id) for doc_id in doc_ids))
-        if not ids:
+        if not ids or not self._has_db():
             return {}
         result: dict[int, DocumentMeta] = {}
         with closing(self._connect()) as connection:
@@ -387,7 +453,7 @@ class Storage:
 
     def contents(self, doc_ids: Iterable[int]) -> dict[int, str]:
         ids = list(dict.fromkeys(int(doc_id) for doc_id in doc_ids))
-        if not ids:
+        if not ids or not self._has_db():
             return {}
         result: dict[int, str] = {}
         with closing(self._connect()) as connection:
@@ -402,6 +468,8 @@ class Storage:
         return result
 
     def get_document(self, doc_id: int) -> DocumentContent | None:
+        if not self._has_db():
+            return None
         with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT * FROM documents WHERE id = ?", (int(doc_id),)
@@ -420,6 +488,8 @@ class Storage:
         )
 
     def vocabulary(self) -> list[str]:
+        if not self._has_db():
+            return []
         with closing(self._connect()) as connection:
             rows = connection.execute(
                 "SELECT DISTINCT term FROM postings ORDER BY term"
@@ -427,11 +497,15 @@ class Storage:
         return [str(row["term"]) for row in rows]
 
     def count_documents(self) -> int:
+        if not self._has_db():
+            return 0
         with closing(self._connect()) as connection:
             row = connection.execute("SELECT COUNT(*) AS n FROM documents").fetchone()
         return int(row["n"] or 0) if row is not None else 0
 
     def total_tokens(self, folder: str) -> int:
+        if not self._has_db():
+            return 0
         with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT COALESCE(SUM(token_count), 0) AS total FROM documents WHERE folder = ?",
@@ -441,6 +515,7 @@ class Storage:
 
     # -------------------------------------------------------------------- meta
     def set_stats(self, stats: IndexStats) -> None:
+        self._ensure_schema()
         with closing(self._connect()) as connection:
             connection.execute(
                 """
@@ -451,6 +526,8 @@ class Storage:
             )
 
     def get_stats(self) -> IndexStats | None:
+        if not self._has_db():
+            return None
         with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT value FROM meta WHERE key = 'last_stats'"

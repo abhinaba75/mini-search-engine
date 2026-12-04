@@ -544,6 +544,26 @@ mark {
   opacity: 0.6;
 }
 
+.btn-danger {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.btn-danger:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.delete-db-btn {
+  margin-top: 12px;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

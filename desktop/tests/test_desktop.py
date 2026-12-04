@@ -39,6 +39,7 @@ def test_api_requires_desktop_session() -> None:
     assert client.get("/api/health").status_code == 200
     assert client.get("/api/stats").status_code == 401
     assert client.get("/api/search?q=bm25").status_code == 401
+    assert client.delete("/api/index").status_code == 401
 
 
 def test_token_sets_httponly_cookie_and_unlocks_api() -> None:
