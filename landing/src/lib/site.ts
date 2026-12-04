@@ -56,7 +56,7 @@ export const CHECKSUMS = `${ASSET}/SHA256SUMS.txt`;
 
 export const STATS = [
   { value: "0", label: "network requests at runtime" },
-  { value: "178", label: "tests in the suite" },
+  { value: "180", label: "tests in the suite" },
   { value: "82 ms", label: "P50 search at 500 notes" },
   { value: "1", label: "SQLite file is the index" },
 ];
@@ -100,7 +100,7 @@ export const FAQS = [
   },
   {
     q: "Where does the index live?",
-    a: "In .index/mini_search.db beside the folder you indexed when you run the CLI or browser mode. The desktop app keeps it in your platform's per-user application data directory. Delete the file (or pass --db) to start a clean index; your notes are never modified.",
+    a: "In .index/mini_search.db beside the folder you indexed when you run the CLI or browser mode. The desktop app keeps it in your platform's per-user application data directory. Click Delete database in the Library sidebar, delete the file manually, or pass --db to start a clean index; your notes are never modified.",
   },
   {
     q: "What happens with a messy folder?",
