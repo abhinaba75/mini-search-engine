@@ -262,3 +262,14 @@ def test_offset_past_the_last_hit_returns_an_empty_page(
     response = indexed_engine.search("search", limit=5, offset=total + 50)
     assert response.total_hits == total
     assert response.hits == []
+
+
+def test_limit_is_clamped_between_one_and_one_hundred(
+    indexed_engine: MiniSearchEngine,
+) -> None:
+    total = indexed_engine.search("search").total_hits
+    assert total >= 1
+
+    assert len(indexed_engine.search("search", limit=0).hits) == 1
+    assert len(indexed_engine.search("search", limit=-4).hits) == 1
+    assert len(indexed_engine.search("search", limit=10_000).hits) == min(total, 100)
