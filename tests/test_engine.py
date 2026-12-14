@@ -251,3 +251,14 @@ def test_delete_database_removes_files_and_allows_reindexing(
         assert engine.search("search engine").total_hits >= 3
     finally:
         engine.close()
+
+
+def test_offset_past_the_last_hit_returns_an_empty_page(
+    indexed_engine: MiniSearchEngine,
+) -> None:
+    total = indexed_engine.search("search").total_hits
+    assert total >= 1
+
+    response = indexed_engine.search("search", limit=5, offset=total + 50)
+    assert response.total_hits == total
+    assert response.hits == []
