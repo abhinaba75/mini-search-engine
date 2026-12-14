@@ -213,7 +213,7 @@ src/search_engine/
   cli.py            index / search / serve / stats
 frontend/           index.html, styles.css, app.js (no build step)
 scripts/            deterministic demo corpus generator
-tests/              144 tests: parser safety, IDF boundary, BOM, XSS, API, CLI, extraction
+tests/              pytest suite: parser safety, IDF boundary, BOM, XSS, API, CLI, extraction
 benchmarks/         indexing throughput + P50/P95 latency
 docs/slides.md      7-slide Marp deck for the presentation
 SPEC.md              frozen functional/technical specification
