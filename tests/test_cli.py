@@ -65,3 +65,14 @@ def test_invalid_ports_are_rejected(port: str, capsys) -> None:
         main(["serve", "--port", port])
     assert exit_info.value.code == 2
     assert "port" in capsys.readouterr().err
+
+
+def test_full_rebuild_indexes_every_file(tmp_path: Path, notes_folder: Path, capsys) -> None:
+    db = str(tmp_path / "full.db")
+    assert main(["index", str(notes_folder), "--db", db]) == 0
+    assert "indexed 4" in capsys.readouterr().out
+
+    assert main(["index", str(notes_folder), "--db", db, "--full"]) == 0
+    rebuilt = capsys.readouterr().out
+    assert "indexed 4" in rebuilt
+    assert "unchanged 0" in rebuilt
