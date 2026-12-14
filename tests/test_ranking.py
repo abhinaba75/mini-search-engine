@@ -118,3 +118,10 @@ def test_title_boost_counts_a_repeated_term_once() -> None:
     )
     assert single.title_boost > 0
     assert repeated.title_boost == single.title_boost
+
+
+def test_document_frequency_is_clamped_to_the_corpus_size() -> None:
+    # df can never exceed N, but a stale or hand-built postings row should not
+    # push the IDF below zero.
+    assert lucene_idf(5, 99) == pytest.approx(lucene_idf(5, 5))
+    assert lucene_idf(0, 3) == 0.0
