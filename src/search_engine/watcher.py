@@ -29,6 +29,7 @@ _IGNORED_SUFFIXES = (
     ".crdownload",
     ".db-wal",
     ".db-shm",
+    ".db-journal",
 )
 _IGNORED_NAMES = frozenset({".DS_Store", "4913"})
 
@@ -39,8 +40,10 @@ def _ignored(path: str) -> bool:
         return True
     if name.endswith(_IGNORED_SUFFIXES):
         return True
+    # Match the scan rules: a named build directory or any hidden directory in
+    # the path is out of scope, so a change inside one cannot need a re-index.
     parts = path.replace("\\", "/").split("/")
-    return any(part in _IGNORED_DIRS for part in parts)
+    return any(part in _IGNORED_DIRS or part.startswith(".") for part in parts)
 
 
 class FolderWatcher:
