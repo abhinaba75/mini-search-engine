@@ -177,3 +177,15 @@ def test_symlink_that_escapes_the_folder_is_skipped(tmp_path: Path) -> None:
     assert _skip_reasons(result) == {"leak.txt": "io_error"}
     detail = result.skipped[0].detail
     assert "outside the indexed folder" in detail
+
+
+def test_file_without_searchable_words_is_skipped(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "symbols.txt").write_text("--- *** !!! ... ---\n", encoding="utf-8")
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"symbols.txt": "empty_file"}
+    assert result.skipped[0].detail == "File contains no searchable words."
