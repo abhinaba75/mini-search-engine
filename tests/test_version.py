@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
-import tomllib
+import sys
 from pathlib import Path
+
+import pytest
 
 from search_engine import __version__
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:  # Python 3.10 has no tomllib; the test below is skipped there.
+    tomllib = None  # type: ignore[assignment]
+
 PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
+
+pytestmark = pytest.mark.skipif(
+    tomllib is None, reason="tomllib requires Python 3.11 or newer"
+)
 
 
 def test_pyproject_reads_the_version_from_the_package() -> None:
