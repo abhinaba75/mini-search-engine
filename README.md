@@ -133,6 +133,17 @@ Every token is normalized and every FTS5 clause is double-quoted, with internal
 quotes doubled. User text never reaches the `MATCH` parser raw. Exclusions are
 applied in Python after retrieval.
 
+## Environment variables
+
+Two variables change where the engine looks without touching the command line:
+
+| Variable | Used by | Default | What it does |
+| --- | --- | --- | --- |
+| `MINI_SEARCH_DB` | `mini-search` CLI, REST API | `.index/mini_search.db` | Path of the SQLite index database. |
+| `MINI_SEARCH_FRONTEND` | REST API | bundled `frontend/` | Folder that holds an alternative web UI instead of the built-in one. |
+
+Both are read at start-up, so set them before you run `mini-search` or start the server.
+
 ## Error handling
 
 Each file is read inside its own guards; one bad file never aborts the scan.
