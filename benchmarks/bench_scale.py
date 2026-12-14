@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import math
 import random
-import shutil
 import sqlite3
 import sys
 import tempfile
