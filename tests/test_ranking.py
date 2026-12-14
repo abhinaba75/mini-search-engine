@@ -97,3 +97,24 @@ def test_empty_corpus_and_normalization() -> None:
     assert normalize_percentages([]) == []
     assert normalize_percentages([2.0, 1.0, 0.5]) == [100.0, 50.0, 25.0]
     assert normalize_percentages([0.0, 0.0]) == [0.0, 0.0]
+
+
+def test_title_boost_counts_a_repeated_term_once() -> None:
+    terms = [TermStats(term="search", stem="search", tf=1, df=2)]
+    single = score_document(
+        n_docs=5,
+        doc_length=20,
+        avg_doc_length=20,
+        terms=terms,
+        filename_stems={"search"},
+    )
+    # A second stats entry for the same stem must not double the boost.
+    repeated = score_document(
+        n_docs=5,
+        doc_length=20,
+        avg_doc_length=20,
+        terms=[*terms, TermStats(term="search", stem="search", tf=3, df=2)],
+        filename_stems={"search"},
+    )
+    assert single.title_boost > 0
+    assert repeated.title_boost == single.title_boost
