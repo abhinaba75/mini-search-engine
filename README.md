@@ -170,6 +170,7 @@ All skips are persisted and shown in the UI's **folder health** drawer.
 | --- | --- | --- |
 | GET | `/api/health` | `{"status":"ok","indexed":true}` |
 | POST | `/api/index` | `IndexStats`; `400` for a missing/non-directory path |
+| DELETE | `/api/index` | `{"deleted":true,"freed_bytes":N}`; removes the database and its WAL/SHM files |
 | GET | `/api/stats` | `IndexStats` or `{"indexed":false}` |
 | GET | `/api/search?q=&limit=20&offset=0` | `SearchResponse`; blank query = 200 + warning |
 | GET | `/api/documents/{doc_id}` | `DocumentContent`; `404` when missing |
@@ -207,7 +208,7 @@ src/search_engine/
   fuzzy.py          rapidfuzz "Did you mean?"
   watcher.py        debounced watchdog observer
   engine.py         MiniSearchEngine facade
-  api.py            7 REST endpoints + static frontend
+  api.py            7 REST endpoints, the index reset + static frontend
   mock_engine.py    deterministic mock for API/UI development
   cli.py            index / search / serve / stats
 frontend/           index.html, styles.css, app.js (no build step)
