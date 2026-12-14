@@ -155,3 +155,25 @@ def test_hidden_files_and_build_directories_are_ignored(tmp_path: Path) -> None:
     assert [document.filename for document in result.documents] == ["visible.txt"]
     assert result.total_scanned == 1
     assert result.skipped == []
+
+
+def test_symlink_that_escapes_the_folder_is_skipped(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    target = outside / "secret.txt"
+    target.write_text("a note the user did not select", encoding="utf-8")
+
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    link = folder / "leak.txt"
+    try:
+        os.symlink(target, link)
+    except (OSError, NotImplementedError):  # pragma: no cover - no symlink support
+        pytest.skip("symlinks are unavailable on this platform")
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"leak.txt": "io_error"}
+    detail = result.skipped[0].detail
+    assert "outside the indexed folder" in detail
