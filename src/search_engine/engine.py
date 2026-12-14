@@ -31,7 +31,7 @@ from .fuzzy import suggest_query
 from .ingestion import DEFAULT_MAX_FILE_BYTES, scan_folder
 from .query_parser import ParsedQuery, parse_query
 from .ranking import PhraseStats, TermStats, normalize_percentages, score_document
-from .snippets import count_phrase_occurrences, make_snippets
+from .snippets import make_snippets
 from .storage import DocumentMeta, Storage
 from .textproc import count_sequence, stem, tokenize, tokenize_with_offsets
 from .watcher import DEFAULT_DEBOUNCE_SECONDS, FolderWatcher
