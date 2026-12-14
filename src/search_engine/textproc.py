@@ -12,8 +12,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Iterable, Sequence
 
 # Letters and digits only: this matches what FTS5's unicode61 tokenizer sees
 # for punctuation-adjacent text ("foo-bar" -> foo, bar; "c++" -> c).
