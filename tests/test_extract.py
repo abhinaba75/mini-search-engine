@@ -142,3 +142,27 @@ def test_source_code_is_indexed(tmp_path: Path) -> None:
 
     assert "build_index" in documents["indexer.py"].content
     assert "fts5" in documents["app.ts"].content
+
+
+def test_docx_tab_and_line_break_elements_stay_separate(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    body = (
+        '<w:p><w:r><w:t>Ranking</w:t><w:tab/><w:t>BM25</w:t>'
+        "<w:br/><w:t>FTS5</w:t></w:r></w:p>"
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        f"<w:body>{body}</w:body></w:document>"
+    )
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", xml)
+    (folder / "table.docx").write_bytes(buffer.getvalue())
+
+    result = scan_folder(folder)
+    document = _by_name(result)["table.docx"]
+
+    assert "Ranking BM25 FTS5" in document.content
+    assert "RankingBM25" not in document.content

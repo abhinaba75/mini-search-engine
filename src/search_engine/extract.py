@@ -149,6 +149,13 @@ _SKIPPED_TAGS = frozenset({"script", "style", "noscript", "template", "svg"})
 _DOCX_TEXT_RUN = re.compile(r"<w:t(?:\s[^>]*)?>(.*?)</w:t>", re.DOTALL)
 _DOCX_PARAGRAPH_END = "</w:p>"
 
+# Word writes a tab or a line break as an empty element beside ``w:t``, not as
+# whitespace inside it. Only ``w:t`` content is collected, so without this the
+# words on either side of a tab run together ("RankingBM25"). Turning each of
+# them into a one-space text run keeps the join readable.
+_DOCX_INLINE_BREAK = re.compile(r"<w:(?:tab|br|cr)(?:\s[^>]*)?/>")
+_DOCX_BREAK_RUN = "<w:t> </w:t>"
+
 
 class _HTMLText(HTMLParser):
     def __init__(self) -> None:
@@ -206,7 +213,7 @@ def extract_docx(raw: bytes, max_bytes: int) -> str:
     except zipfile.BadZipFile as exc:
         raise ExtractionError("binary_file", "Not a readable DOCX archive.") from exc
 
-    text = xml.decode("utf-8", "replace")
+    text = _DOCX_INLINE_BREAK.sub(_DOCX_BREAK_RUN, xml.decode("utf-8", "replace"))
     paragraphs: list[str] = []
     for chunk in text.split(_DOCX_PARAGRAPH_END):
         runs = _DOCX_TEXT_RUN.findall(chunk)
