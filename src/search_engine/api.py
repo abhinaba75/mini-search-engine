@@ -1,7 +1,7 @@
 """FastAPI surface for the Mini Search Engine.
 
-Seven endpoints, exactly as frozen in ``SPEC.md`` section 9, plus the
-zero-build frontend mounted from ``frontend/``.  The engine is injected through
+The seven endpoints frozen in ``SPEC.md`` section 9, plus ``DELETE /api/index``
+(reset the index) and the zero-build frontend mounted from ``frontend/``.  The engine is injected through
 ``app.state.engine`` and the :class:`SearchServiceProtocol`, so tests and the
 UI branch can run against :class:`MockSearchEngine` before the real engine
 exists.
