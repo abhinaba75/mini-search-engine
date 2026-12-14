@@ -137,3 +137,21 @@ def test_missing_or_non_directory_paths_raise(tmp_path: Path) -> None:
     file_path.write_text("search", encoding="utf-8")
     with pytest.raises(NotADirectoryError):
         scan_folder(file_path)
+
+
+def test_hidden_files_and_build_directories_are_ignored(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    (folder / "node_modules" / "dep").mkdir(parents=True)
+    (folder / "node_modules" / "dep" / "note.txt").write_text(
+        "dependency search note", encoding="utf-8"
+    )
+    (folder / ".git").mkdir()
+    (folder / ".git" / "note.txt").write_text("git search note", encoding="utf-8")
+    (folder / ".hidden.txt").write_text("hidden search note", encoding="utf-8")
+    (folder / "visible.txt").write_text("visible search note", encoding="utf-8")
+
+    result = scan_folder(folder)
+
+    assert [document.filename for document in result.documents] == ["visible.txt"]
+    assert result.total_scanned == 1
+    assert result.skipped == []
