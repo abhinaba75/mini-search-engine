@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from search_engine import __version__
 from search_engine.cli import main
 
 
@@ -47,3 +50,10 @@ def test_cli_help_works_without_a_core_import(capsys) -> None:
     except SystemExit as exit_info:
         assert exit_info.code == 0
     assert "mini-search" in capsys.readouterr().out
+
+
+def test_version_flag_prints_the_package_version(capsys) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--version"])
+    assert exit_info.value.code == 0
+    assert capsys.readouterr().out.strip() == f"mini-search {__version__}"
