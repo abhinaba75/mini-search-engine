@@ -173,3 +173,11 @@ def test_mock_engine_satisfies_the_same_api(tmp_path: Path) -> None:
         assert mock_client.get("/api/documents/1").status_code == 200
         assert mock_client.delete("/api/index").status_code == 200
         assert mock_client.get("/api/health").json()["indexed"] is False
+
+
+def test_delete_index_without_an_index_reports_zero_freed_bytes(client) -> None:
+    test_client, _engine = client
+    deleted = test_client.delete("/api/index")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True, "freed_bytes": 0}
+    assert test_client.get("/api/health").json() == {"status": "ok", "indexed": False}

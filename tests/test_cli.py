@@ -57,3 +57,11 @@ def test_version_flag_prints_the_package_version(capsys) -> None:
         main(["--version"])
     assert exit_info.value.code == 0
     assert capsys.readouterr().out.strip() == f"mini-search {__version__}"
+
+
+@pytest.mark.parametrize("port", ["0", "65536", "-1", "eight"])
+def test_invalid_ports_are_rejected(port: str, capsys) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["serve", "--port", port])
+    assert exit_info.value.code == 2
+    assert "port" in capsys.readouterr().err
