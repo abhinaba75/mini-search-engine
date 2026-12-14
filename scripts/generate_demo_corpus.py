@@ -892,7 +892,7 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print("Next:")
     print(f"  mini-search index {root}")
-    print(f"  mini-search search '\"search engine\"'")
+    print("  mini-search search '\"search engine\"'")
     print(f"  mini-search serve {root} --watch")
     return 0
 
