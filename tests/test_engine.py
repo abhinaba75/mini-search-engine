@@ -102,6 +102,15 @@ def test_exclusions_only_query_is_explained(indexed_engine: MiniSearchEngine) ->
     assert "only excluded" in response.warning
 
 
+def test_exclusions_only_typo_gets_a_suggestion(
+    indexed_engine: MiniSearchEngine,
+) -> None:
+    response = indexed_engine.search("-serch")
+    assert response.total_hits == 0
+    assert response.warning is not None
+    assert response.did_you_mean == "-search"
+
+
 @pytest.mark.parametrize("query", ADVERSARIAL_QUERIES)
 def test_hostile_queries_never_crash(
     indexed_engine: MiniSearchEngine, query: str

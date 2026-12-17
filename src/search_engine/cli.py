@@ -17,8 +17,8 @@ import argparse
 import html
 import os
 import sys
-from pathlib import Path
 from collections.abc import Sequence
+from pathlib import Path
 
 from . import __version__
 from .contracts import IndexStats, SearchResponse

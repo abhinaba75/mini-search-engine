@@ -132,7 +132,14 @@ class MiniSearchEngine:
 
         parsed = parse_query(query)
         if parsed.is_empty:
-            return self._empty_response(query, parsed, started, parsed.warning)
+            suggestion = (
+                self._suggest(query)
+                if parsed.excluded_terms or parsed.excluded_phrases
+                else None
+            )
+            return self._empty_response(
+                query, parsed, started, parsed.warning, suggestion
+            )
 
         if self._storage.get_stats() is None:
             return self._empty_response(

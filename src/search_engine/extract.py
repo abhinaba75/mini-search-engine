@@ -156,6 +156,7 @@ _DOCX_PARAGRAPH_END = "</w:p>"
 # them into a one-space text run keeps the join readable.
 _DOCX_INLINE_BREAK = re.compile(r"<w:(?:tab|br|cr)(?:\s[^>]*)?/>")
 _DOCX_BREAK_RUN = "<w:t> </w:t>"
+_PASSWORD_PROTECTED_MSG = "PDF is password-protected."
 
 
 class _HTMLText(HTMLParser):
@@ -251,13 +252,13 @@ def extract_pdf(raw: bytes) -> str:
         reader = PdfReader(io.BytesIO(raw))
         if reader.is_encrypted:
             try:
-                decrypted = reader.decrypt("")
+                decrypt_result = reader.decrypt("")
             except Exception as exc:  # noqa: BLE001 - any failure means locked
                 raise ExtractionError(
-                    "io_error", "PDF is password-protected."
+                    "io_error", _PASSWORD_PROTECTED_MSG
                 ) from exc
-            if not decrypted:
-                raise ExtractionError("io_error", "PDF is password-protected.")
+            if not decrypt_result:
+                raise ExtractionError("io_error", _PASSWORD_PROTECTED_MSG)
         pages = [page.extract_text() or "" for page in reader.pages]
     except ExtractionError:
         raise
