@@ -90,3 +90,27 @@ def test_adversarial_input_never_raises_and_quotes_every_clause(raw: str) -> Non
         part = part.strip()
         assert part.startswith('"') and part.endswith('"')
         assert '"' not in part[1:-1] or '""' in part[1:-1]
+
+
+def test_excluded_phrase_only_is_friendly_not_empty() -> None:
+    parsed = parse_query('-\"old phrase\"')
+    assert parsed.is_empty
+    assert parsed.excluded_phrases == ["old phrase"]
+    assert parsed.to_fts_query() is None
+    assert parsed.to_phrase_fts_query() is None
+    assert parsed.warning is not None
+    assert "only excluded" in parsed.warning
+
+
+def test_unbalanced_quote_after_a_word_keeps_the_remaining_terms() -> None:
+    parsed = parse_query('alpha \"beta gamma')
+    assert parsed.terms == ["alpha", "beta", "gamma"]
+    assert parsed.phrases == []
+    assert parsed.warning is not None
+    assert "Unbalanced quotation" in parsed.warning
+
+
+def test_quote_in_the_middle_of_a_word_starts_a_phrase() -> None:
+    parsed = parse_query('foo\"bar baz\"qux')
+    assert parsed.terms == ["foo", "qux"]
+    assert parsed.phrases == ["bar baz"]
