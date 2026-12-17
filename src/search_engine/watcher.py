@@ -34,7 +34,7 @@ _IGNORED_SUFFIXES = (
 _IGNORED_NAMES = frozenset({".DS_Store", "4913"})
 
 
-def _ignored(path: str) -> bool:
+def _ignored(path: str, root: str | None = None) -> bool:
     name = os.path.basename(path)
     if name in _IGNORED_NAMES or name.startswith(".") or name.startswith("~$"):
         return True
@@ -42,7 +42,17 @@ def _ignored(path: str) -> bool:
         return True
     # Match the scan rules: a named build directory or any hidden directory in
     # the path is out of scope, so a change inside one cannot need a re-index.
-    parts = path.replace("\\", "/").split("/")
+    # Ignore only path parts below the watched root: the root itself may live
+    # under a hidden folder such as ~/.notes, and that must not silence events.
+    normalized = path.replace("\\", "/")
+    if root is not None:
+        root_abs = os.path.abspath(root).replace("\\", "/").rstrip("/")
+        path_abs = os.path.abspath(path).replace("\\", "/")
+        if path_abs == root_abs:
+            normalized = ""
+        elif path_abs.startswith(root_abs + "/"):
+            normalized = path_abs[len(root_abs) + 1 :]
+    parts = normalized.split("/")
     return any(part in _IGNORED_DIRS or part.startswith(".") for part in parts)
 
 
@@ -93,7 +103,7 @@ class FolderWatcher:
                 destination = getattr(event, "dest_path", "")
                 if destination:
                     paths.append(str(destination))
-                if all(_ignored(path) for path in paths if path):
+                if all(_ignored(path, root=watcher.folder) for path in paths if path):
                     return
                 watcher._schedule()
 
