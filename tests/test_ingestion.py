@@ -229,3 +229,61 @@ def test_symlinked_directory_is_not_followed(tmp_path: Path) -> None:
     assert result.documents == []
     assert result.skipped == []
     assert result.total_scanned == 0
+
+
+def test_utf16_be_and_utf32_le_bom_notes_are_indexed(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    utf16_text = "Big-endian UTF-16 search note."
+    utf32_text = "Little-endian UTF-32 ranking note."
+    (folder / "u16be.txt").write_bytes(
+        codecs.BOM_UTF16_BE + utf16_text.encode("utf-16-be")
+    )
+    (folder / "u32le.txt").write_bytes(
+        codecs.BOM_UTF32_LE + utf32_text.encode("utf-32-le")
+    )
+
+    result = scan_folder(folder)
+    documents = _by_name(result)
+
+    assert set(documents) == {"u16be.txt", "u32le.txt"}
+    assert documents["u16be.txt"].content == utf16_text
+    assert documents["u16be.txt"].encoding == "utf-16"
+    assert documents["u32le.txt"].content == utf32_text
+    assert documents["u32le.txt"].encoding == "utf-32"
+
+
+def test_declared_bom_that_cannot_decode_is_skipped(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "bad-bom.txt").write_bytes(codecs.BOM_UTF16_LE + b"A\x00B")
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"bad-bom.txt": "unreadable_encoding"}
+    assert "BOM found but decoding failed" in result.skipped[0].detail
+
+
+def test_control_bytes_without_nul_are_treated_as_binary(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "controls.txt").write_bytes(b"\x01" * 40 + b" readable text")
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"controls.txt": "binary_file"}
+    assert "non-text control bytes" in result.skipped[0].detail
+
+
+def test_uppercase_extensions_are_indexed(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "NOTE.MD").write_text("uppercase extension search note", encoding="utf-8")
+
+    result = scan_folder(folder)
+    documents = _by_name(result)
+
+    assert set(documents) == {"NOTE.MD"}
+    assert documents["NOTE.MD"].content == "uppercase extension search note"
