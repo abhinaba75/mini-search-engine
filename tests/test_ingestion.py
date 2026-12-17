@@ -189,3 +189,43 @@ def test_file_without_searchable_words_is_skipped(tmp_path: Path) -> None:
     assert result.documents == []
     assert _skip_reasons(result) == {"symbols.txt": "empty_file"}
     assert result.skipped[0].detail == "File contains no searchable words."
+
+
+def test_symlink_to_a_file_inside_the_folder_is_indexed(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    target = folder / "real.txt"
+    target.write_text("search inside the selected folder", encoding="utf-8")
+    link = folder / "alias.txt"
+    try:
+        os.symlink(target, link)
+    except (OSError, NotImplementedError):  # pragma: no cover
+        pytest.skip("symlinks are unavailable on this platform")
+
+    result = scan_folder(folder)
+    documents = _by_name(result)
+
+    assert set(documents) == {"real.txt", "alias.txt"}
+    assert documents["alias.txt"].content == "search inside the selected folder"
+    assert documents["alias.txt"].relative_path == "alias.txt"
+    assert result.skipped == []
+
+
+def test_symlinked_directory_is_not_followed(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "hidden.txt").write_text("outside note", encoding="utf-8")
+
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    link = folder / "linked"
+    try:
+        os.symlink(outside, link, target_is_directory=True)
+    except (OSError, NotImplementedError):  # pragma: no cover
+        pytest.skip("symlinks are unavailable on this platform")
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert result.skipped == []
+    assert result.total_scanned == 0
