@@ -273,3 +273,50 @@ def test_limit_is_clamped_between_one_and_one_hundred(
     assert len(indexed_engine.search("search", limit=0).hits) == 1
     assert len(indexed_engine.search("search", limit=-4).hits) == 1
     assert len(indexed_engine.search("search", limit=10_000).hits) == min(total, 100)
+
+
+def test_search_falls_back_when_limit_or_offset_is_not_a_number(
+    indexed_engine: MiniSearchEngine,
+) -> None:
+    baseline = indexed_engine.search("search", limit=20, offset=0)
+    response = indexed_engine.search("search", limit="bad", offset="bad")  # type: ignore[arg-type]
+    assert response.total_hits == baseline.total_hits
+    assert len(response.hits) == len(baseline.hits)
+
+
+def test_get_document_rejects_non_integer_ids(
+    indexed_engine: MiniSearchEngine,
+) -> None:
+    assert indexed_engine.get_document("bad") is None  # type: ignore[arg-type]
+    assert indexed_engine.get_document(None) is None  # type: ignore[arg-type]
+
+
+def test_full_rebuild_drops_deleted_files(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "alpha.txt").write_text("alpha ranking notes", encoding="utf-8")
+    (folder / "beta.txt").write_text("beta quokka notes", encoding="utf-8")
+    engine = MiniSearchEngine(tmp_path / "full.db")
+    try:
+        assert engine.index_folder(str(folder)).indexed_count == 2
+        (folder / "beta.txt").unlink()
+        rebuilt = engine.index_folder(str(folder), incremental=False)
+        assert rebuilt.indexed_count == 1
+        assert rebuilt.unchanged_count == 0
+        assert engine.search("quokka").total_hits == 0
+        assert engine.search("ranking").total_hits == 1
+    finally:
+        engine.close()
+
+
+def test_index_folder_reports_missing_and_non_directory_paths(tmp_path: Path) -> None:
+    engine = MiniSearchEngine(tmp_path / "errors.db")
+    try:
+        with pytest.raises(FileNotFoundError):
+            engine.index_folder(str(tmp_path / "missing"))
+        file_path = tmp_path / "note.txt"
+        file_path.write_text("search", encoding="utf-8")
+        with pytest.raises(NotADirectoryError):
+            engine.index_folder(str(file_path))
+    finally:
+        engine.close()
