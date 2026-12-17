@@ -65,6 +65,33 @@ def _ignored(
     return any(part in _IGNORED_DIRS or part.startswith(".") for part in parts)
 
 
+def _event_paths(event: object) -> list[str]:
+    paths = [str(getattr(event, "src_path", "") or "")]
+    destination = getattr(event, "dest_path", "")
+    if destination:
+        paths.append(str(destination))
+    return [path for path in paths if path]
+
+
+def _should_reindex(
+    event: object,
+    root: str | None = None,
+    ignored_paths: Iterable[str | os.PathLike[str]] = (),
+) -> bool:
+    event_type = getattr(event, "event_type", "")
+    if event_type not in {"created", "modified", "deleted", "moved"}:
+        return False
+    if getattr(event, "is_directory", False) and event_type == "modified":
+        return False
+    paths = _event_paths(event)
+    if not paths:
+        return False
+    return any(
+        not _ignored(path, root=root, ignored_paths=ignored_paths)
+        for path in paths
+    )
+
+
 class FolderWatcher:
     """Watch one folder and call ``callback`` once per debounced burst."""
 
@@ -109,22 +136,10 @@ class FolderWatcher:
 
         class _Handler(FileSystemEventHandler):
             def on_any_event(self, event: FileSystemEvent) -> None:
-                if event.is_directory:
-                    return
-                if event.event_type not in {"created", "modified", "deleted", "moved"}:
-                    return
-                paths = [str(getattr(event, "src_path", "") or "")]
-                destination = getattr(event, "dest_path", "")
-                if destination:
-                    paths.append(str(destination))
-                if all(
-                    _ignored(
-                        path,
-                        root=watcher.folder,
-                        ignored_paths=watcher.ignored_paths,
-                    )
-                    for path in paths
-                    if path
+                if not _should_reindex(
+                    event,
+                    root=watcher.folder,
+                    ignored_paths=watcher.ignored_paths,
                 ):
                     return
                 watcher._schedule()
