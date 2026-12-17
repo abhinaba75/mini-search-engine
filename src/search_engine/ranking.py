@@ -102,21 +102,15 @@ def score_document(
             )
         )
 
-    title_boost = TITLE_BOOST_WEIGHT * sum(
-        lucene_idf(n_docs, stats.df)
-        for stats in terms
-        if stats.stem in filename_stems and stats.stem in seen_stems
-    )
     # Deduplicate terms that share a stem so a repeated query word cannot
     # multiply the title boost.
-    if title_boost:
-        title_boost = TITLE_BOOST_WEIGHT * sum(
-            {
-                stats.stem: lucene_idf(n_docs, stats.df)
-                for stats in terms
-                if stats.stem in filename_stems
-            }.values()
-        )
+    title_boost = TITLE_BOOST_WEIGHT * sum(
+        {
+            stats.stem: lucene_idf(n_docs, stats.df)
+            for stats in terms
+            if stats.stem in filename_stems
+        }.values()
+    )
 
     phrase_boost = sum(
         PHRASE_BOOST_WEIGHT * max(1, phrase.token_count) * phrase.occurrences

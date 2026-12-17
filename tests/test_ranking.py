@@ -125,3 +125,14 @@ def test_document_frequency_is_clamped_to_the_corpus_size() -> None:
     # push the IDF below zero.
     assert lucene_idf(5, 99) == pytest.approx(lucene_idf(5, 5))
     assert lucene_idf(0, 3) == 0.0
+
+
+def test_filename_boost_ignores_stems_not_in_the_query() -> None:
+    result = score_document(
+        n_docs=5,
+        doc_length=20,
+        avg_doc_length=20,
+        terms=[TermStats(term="search", stem="search", tf=1, df=2)],
+        filename_stems={"ranking"},
+    )
+    assert result.title_boost == 0.0
