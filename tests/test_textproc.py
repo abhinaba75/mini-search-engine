@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+from collections import Counter
+
 import pytest
 
 from search_engine.textproc import (
     count_sequence,
+    count_words,
     normalize_word,
     stem,
+    token_counts,
     tokenize,
     tokenize_with_offsets,
     tokenize_words,
@@ -106,3 +110,25 @@ def test_unique_in_order_is_case_insensitive() -> None:
         "Search",
         "engine",
     ]
+
+
+def test_unique_in_order_skips_empty_strings() -> None:
+    assert unique_in_order(["", "Search", "search", "ENGINE", ""]) == [
+        "Search",
+        "ENGINE",
+    ]
+
+
+def test_token_counts_use_stems_and_case_folding() -> None:
+    counts = token_counts("Search search SEARCH engine")
+    assert counts == Counter({"search": 3, "engin": 1})
+
+
+def test_count_words_counts_unicode_and_numbers() -> None:
+    assert count_words("Café 2 版本 foo_bar") == 5
+
+
+def test_uppercase_diacritics_normalize_and_stem() -> None:
+    assert normalize_word("CAFÉ") == "cafe"
+    assert normalize_word("İ") == "i"
+    assert stem("CAFÉ") == "cafe"
