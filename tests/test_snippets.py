@@ -65,3 +65,21 @@ def test_accents_and_inflections_are_highlighted() -> None:
     joined = " ".join(snippets)
     assert "<mark>café</mark>" in joined
     assert "<mark>searching</mark>" in joined
+
+
+def test_max_snippets_zero_returns_no_excerpts() -> None:
+    assert make_snippets("A searchable note.", ["search"], max_snippets=0) == []
+
+
+def test_short_text_is_not_given_ellipses() -> None:
+    snippets = make_snippets("Short search note.", ["search"], window=500)
+    assert snippets == ["Short <mark>search</mark> note."]
+
+
+def test_markup_inside_a_matched_word_stays_escaped() -> None:
+    text = "<script>alert(1)</script> search"
+    snippets = make_snippets(text, ["script", "search"])
+    joined = " ".join(snippets)
+    assert "<script>" not in joined
+    assert "&lt;" in joined and "&gt;" in joined
+    assert _tags(joined) <= {"<mark>", "</mark>"}
