@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from search_engine import __version__
-from search_engine.cli import main
+from search_engine.cli import build_parser, main
 
 
 def test_cli_index_search_stats(tmp_path: Path, notes_folder: Path, capsys) -> None:
@@ -59,12 +59,28 @@ def test_version_flag_prints_the_package_version(capsys) -> None:
     assert capsys.readouterr().out.strip() == f"mini-search {__version__}"
 
 
-@pytest.mark.parametrize("port", ["0", "65536", "-1", "eight"])
-def test_invalid_ports_are_rejected(port: str, capsys) -> None:
+@pytest.mark.parametrize(
+    ("port", "message"),
+    [
+        ("0", "port must be between 1 and 65535"),
+        ("65536", "port must be between 1 and 65535"),
+        ("-1", "port must be between 1 and 65535"),
+        ("eight", "invalid port: 'eight'"),
+    ],
+)
+def test_invalid_ports_are_rejected(port: str, message: str, capsys) -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(["serve", "--port", port])
     assert exit_info.value.code == 2
-    assert "port" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "argument --port:" in err
+    assert message in err
+
+
+@pytest.mark.parametrize("port", ["1", "65535"])
+def test_valid_edge_ports_are_accepted(port: str) -> None:
+    args = build_parser().parse_args(["serve", "--port", port])
+    assert args.port == int(port)
 
 
 def test_full_rebuild_indexes_every_file(tmp_path: Path, notes_folder: Path, capsys) -> None:

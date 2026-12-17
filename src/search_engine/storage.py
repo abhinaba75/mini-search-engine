@@ -21,6 +21,16 @@ from .ingestion import ExtractedDocument
 
 logger = logging.getLogger(__name__)
 
+# SQLite's conservative bound-variable cap is 999 per statement. Term-only
+# queries use 900 placeholders. A postings query that also filters by doc_ids
+# shares one statement between terms and IDs, so its term chunk drops to 500
+# (500 terms + 400 doc IDs = 900) to stay under the same cap.
+_MAX_TERM_CHUNK = 900
+_MAX_TERM_CHUNK_WITH_DOCS = 500
+_MAX_DOC_ID_CHUNK = 400
+# Single-column lookups (document_meta, contents) have only IDs to bind.
+_MAX_LOOKUP_ID_CHUNK = 500
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -387,7 +397,7 @@ class Storage:
         if not terms or not self._has_db():
             return ids
         with closing(self._connect()) as connection:
-            for chunk in _chunks(list(dict.fromkeys(terms)), 900):
+            for chunk in _chunks(list(dict.fromkeys(terms)), _MAX_TERM_CHUNK):
                 placeholders = ",".join("?" for _ in chunk)
                 rows = connection.execute(
                     f"SELECT DISTINCT doc_id FROM postings WHERE term IN ({placeholders})",
@@ -401,7 +411,7 @@ class Storage:
         if not terms or not self._has_db():
             return frequencies
         with closing(self._connect()) as connection:
-            for chunk in _chunks(list(dict.fromkeys(terms)), 900):
+            for chunk in _chunks(list(dict.fromkeys(terms)), _MAX_TERM_CHUNK):
                 placeholders = ",".join("?" for _ in chunk)
                 rows = connection.execute(
                     f"""
@@ -426,7 +436,7 @@ class Storage:
         rows_out: list[tuple[int, str, int]] = []
         with closing(self._connect()) as connection:
             if doc_ids is None:
-                for term_chunk in _chunks(unique_terms, 900):
+                for term_chunk in _chunks(unique_terms, _MAX_TERM_CHUNK):
                     term_placeholders = ",".join("?" for _ in term_chunk)
                     rows = connection.execute(
                         f"""
@@ -444,9 +454,10 @@ class Storage:
             ids = list(dict.fromkeys(int(doc_id) for doc_id in doc_ids))
             if not ids:
                 return []
-            for term_chunk in _chunks(unique_terms, 500):
+            # Terms and doc IDs share this statement's parameter budget.
+            for term_chunk in _chunks(unique_terms, _MAX_TERM_CHUNK_WITH_DOCS):
                 term_placeholders = ",".join("?" for _ in term_chunk)
-                for id_chunk in _chunks(ids, 400):
+                for id_chunk in _chunks(ids, _MAX_DOC_ID_CHUNK):
                     id_placeholders = ",".join("?" for _ in id_chunk)
                     rows = connection.execute(
                         f"""
@@ -478,7 +489,7 @@ class Storage:
             return {}
         result: dict[int, DocumentMeta] = {}
         with closing(self._connect()) as connection:
-            for chunk in _chunks(ids, 500):
+            for chunk in _chunks(ids, _MAX_LOOKUP_ID_CHUNK):
                 placeholders = ",".join("?" for _ in chunk)
                 rows = connection.execute(
                     f"""
@@ -506,7 +517,7 @@ class Storage:
             return {}
         result: dict[int, str] = {}
         with closing(self._connect()) as connection:
-            for chunk in _chunks(ids, 500):
+            for chunk in _chunks(ids, _MAX_LOOKUP_ID_CHUNK):
                 placeholders = ",".join("?" for _ in chunk)
                 rows = connection.execute(
                     f"SELECT id, content FROM documents WHERE id IN ({placeholders})",
