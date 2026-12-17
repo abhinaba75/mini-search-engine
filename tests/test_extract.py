@@ -166,3 +166,26 @@ def test_docx_tab_and_line_break_elements_stay_separate(tmp_path: Path) -> None:
 
     assert "Ranking BM25 FTS5" in document.content
     assert "RankingBM25" not in document.content
+
+
+def _encrypted_pdf_bytes() -> bytes:
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.encrypt("secret")
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def test_password_protected_pdf_is_skipped_with_a_clear_detail(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "locked.pdf").write_bytes(_encrypted_pdf_bytes())
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"locked.pdf": "io_error"}
+    assert "password-protected" in result.skipped[0].detail

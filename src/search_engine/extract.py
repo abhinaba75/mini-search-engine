@@ -240,11 +240,13 @@ def extract_pdf(raw: bytes) -> str:
         reader = PdfReader(io.BytesIO(raw))
         if reader.is_encrypted:
             try:
-                reader.decrypt("")
+                decrypted = reader.decrypt("")
             except Exception as exc:  # noqa: BLE001 - any failure means locked
                 raise ExtractionError(
                     "io_error", "PDF is password-protected."
                 ) from exc
+            if not decrypted:
+                raise ExtractionError("io_error", "PDF is password-protected.")
         pages = [page.extract_text() or "" for page in reader.pages]
     except ExtractionError:
         raise
