@@ -457,6 +457,7 @@ class MiniSearchEngine:
                 folder,
                 self._on_watch_event,
                 debounce_seconds=self.debounce_seconds,
+                ignored_paths=self._storage.sidecar_paths(),
             )
             if not watcher.start():
                 return False

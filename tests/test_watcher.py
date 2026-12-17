@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from search_engine.watcher import _ignored
 
 
@@ -32,3 +34,18 @@ def test_hidden_ancestor_of_the_watched_folder_is_not_ignored(tmp_path) -> None:
 
     assert _ignored(str(note), root=str(folder)) is False
     assert _ignored(str(folder / ".cache" / "note.txt"), root=str(folder)) is True
+
+
+def test_database_files_inside_the_watched_folder_are_ignored(tmp_path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    db = folder / "notes.sqlite"
+    sidecars = (
+        db,
+        Path(f"{db}-wal"),
+        Path(f"{db}-shm"),
+        Path(f"{db}-journal"),
+    )
+    for path in sidecars:
+        assert _ignored(str(path), root=str(folder), ignored_paths=sidecars) is True
+    assert _ignored(str(folder / "note.md"), root=str(folder), ignored_paths=sidecars) is False

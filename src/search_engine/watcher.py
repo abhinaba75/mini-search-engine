@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,16 @@ _IGNORED_SUFFIXES = (
 _IGNORED_NAMES = frozenset({".DS_Store", "4913"})
 
 
-def _ignored(path: str, root: str | None = None) -> bool:
+def _ignored(
+    path: str,
+    root: str | None = None,
+    ignored_paths: Iterable[str | os.PathLike[str]] = (),
+) -> bool:
+    if path and ignored_paths:
+        candidate = os.path.normcase(os.path.abspath(path))
+        for ignored in ignored_paths:
+            if candidate == os.path.normcase(os.path.abspath(os.fspath(ignored))):
+                return True
     name = os.path.basename(path)
     if name in _IGNORED_NAMES or name.startswith(".") or name.startswith("~$"):
         return True
@@ -65,10 +74,15 @@ class FolderWatcher:
         callback: Callable[[], None],
         *,
         debounce_seconds: float = DEFAULT_DEBOUNCE_SECONDS,
+        ignored_paths: Iterable[str | os.PathLike[str]] = (),
     ) -> None:
         self.folder = folder
         self.callback = callback
         self.debounce_seconds = debounce_seconds
+        self.ignored_paths = tuple(
+            os.path.normcase(os.path.abspath(os.fspath(path)))
+            for path in ignored_paths
+        )
         self._observer = None
         self._timer: threading.Timer | None = None
         self._lock = threading.Lock()
@@ -103,7 +117,15 @@ class FolderWatcher:
                 destination = getattr(event, "dest_path", "")
                 if destination:
                     paths.append(str(destination))
-                if all(_ignored(path, root=watcher.folder) for path in paths if path):
+                if all(
+                    _ignored(
+                        path,
+                        root=watcher.folder,
+                        ignored_paths=watcher.ignored_paths,
+                    )
+                    for path in paths
+                    if path
+                ):
                     return
                 watcher._schedule()
 
