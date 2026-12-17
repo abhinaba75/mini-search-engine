@@ -495,6 +495,7 @@ class MiniSearchEngine:
 
     def close(self) -> None:
         self.stop_watching()
+        self._storage.close()
 
     def __enter__(self) -> MiniSearchEngine:
         return self

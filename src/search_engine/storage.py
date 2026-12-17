@@ -93,14 +93,36 @@ class Storage:
 
     def __init__(self, db_path: str | Path) -> None:
         self.db_path = Path(db_path).expanduser()
-        if self._has_db():
+        self._memory_uri: str | None = None
+        self._keeper: sqlite3.Connection | None = None
+        if str(self.db_path) == ":memory:":
+            self._memory_uri = f"file:mini_search_{id(self):x}?mode=memory&cache=shared"
+            self._open_memory()
+            self._init_schema()
+        elif self._has_db():
             self._init_schema()
         else:
             self._verify_fts5()
 
     # ---------------------------------------------------------------- plumbing
+    def _open_memory(self) -> None:
+        assert self._memory_uri is not None
+        self._keeper = sqlite3.connect(
+            self._memory_uri,
+            uri=True,
+            isolation_level=None,
+            check_same_thread=False,
+        )
+
+    def close(self) -> None:
+        """Release the keeper connection for an in-memory database."""
+        keeper = self._keeper
+        self._keeper = None
+        if keeper is not None:
+            keeper.close()
+
     def _has_db(self) -> bool:
-        if str(self.db_path) == ":memory:":
+        if self._memory_uri is not None:
             return True
         try:
             return self.db_path.is_file() and self.db_path.stat().st_size > 0
@@ -109,6 +131,8 @@ class Storage:
 
     def sidecar_paths(self) -> tuple[Path, ...]:
         """Return the database path and its WAL, SHM and journal sidecars."""
+        if self._memory_uri is not None:
+            return ()
         base = str(self.db_path)
         return (
             self.db_path,
@@ -129,7 +153,7 @@ class Storage:
                 ) from exc
 
     def _ensure_schema(self) -> None:
-        if str(self.db_path) == ":memory:":
+        if self._memory_uri is not None:
             return
         if not self._has_db():
             if self.db_path.parent:
@@ -138,7 +162,7 @@ class Storage:
 
     def database_size_bytes(self) -> int:
         """Return total bytes on disk for the SQLite database and its sidecars."""
-        if str(self.db_path) == ":memory:":
+        if self._memory_uri is not None:
             return 0
         total = 0
         for path in self.sidecar_paths():
@@ -150,7 +174,10 @@ class Storage:
 
     def delete_database(self) -> int:
         """Delete the SQLite database and WAL/SHM sidecars, returning freed bytes."""
-        if str(self.db_path) == ":memory:":
+        if self._memory_uri is not None:
+            self.close()
+            self._open_memory()
+            self._init_schema()
             return 0
         freed = 0
         for path in self.sidecar_paths():
@@ -163,6 +190,21 @@ class Storage:
         return freed
 
     def _connect(self) -> sqlite3.Connection:
+        if self._memory_uri is not None:
+            if self._keeper is None:
+                self._open_memory()
+                self._init_schema()
+            connection = sqlite3.connect(
+                self._memory_uri,
+                uri=True,
+                timeout=30.0,
+                isolation_level=None,
+                check_same_thread=False,
+            )
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA synchronous=NORMAL")
+            connection.execute("PRAGMA busy_timeout=30000")
+            return connection
         connection = sqlite3.connect(
             str(self.db_path), timeout=30.0, isolation_level=None
         )
