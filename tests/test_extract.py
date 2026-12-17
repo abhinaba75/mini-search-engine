@@ -207,3 +207,31 @@ def test_docx_with_corrupt_compressed_body_is_skipped(tmp_path: Path) -> None:
 
     assert result.documents == []
     assert _skip_reasons(result) == {"broken-compressed.docx": "binary_file"}
+
+
+def test_docx_without_document_xml_entry_is_skipped(tmp_path: Path) -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/styles.xml", "<w:styles/>")
+
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "missing-body.docx").write_bytes(buffer.getvalue())
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"missing-body.docx": "binary_file"}
+    assert "word/document.xml is missing" in result.skipped[0].detail
+
+
+def test_empty_docx_body_is_skipped_as_empty(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "blank.docx").write_bytes(_docx_bytes(""))
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"blank.docx": "empty_file"}
+    assert result.skipped[0].detail == "The Word document body contains no text."
