@@ -380,36 +380,42 @@ class Storage:
         unique_terms = list(dict.fromkeys(terms))
         if not unique_terms or not self._has_db():
             return []
-        term_placeholders = ",".join("?" for _ in unique_terms)
         rows_out: list[tuple[int, str, int]] = []
         with closing(self._connect()) as connection:
             if doc_ids is None:
-                rows = connection.execute(
-                    f"""
-                    SELECT doc_id, term, tf FROM postings
-                    WHERE term IN ({term_placeholders})
-                    """,
-                    unique_terms,
-                ).fetchall()
-                return [
-                    (int(row["doc_id"]), str(row["term"]), int(row["tf"]))
-                    for row in rows
-                ]
+                for term_chunk in _chunks(unique_terms, 900):
+                    term_placeholders = ",".join("?" for _ in term_chunk)
+                    rows = connection.execute(
+                        f"""
+                        SELECT doc_id, term, tf FROM postings
+                        WHERE term IN ({term_placeholders})
+                        """,
+                        term_chunk,
+                    ).fetchall()
+                    rows_out.extend(
+                        (int(row["doc_id"]), str(row["term"]), int(row["tf"]))
+                        for row in rows
+                    )
+                return rows_out
 
             ids = list(dict.fromkeys(int(doc_id) for doc_id in doc_ids))
-            for chunk in _chunks(ids, 500):
-                id_placeholders = ",".join("?" for _ in chunk)
-                rows = connection.execute(
-                    f"""
-                    SELECT doc_id, term, tf FROM postings
-                    WHERE term IN ({term_placeholders}) AND doc_id IN ({id_placeholders})
-                    """,
-                    [*unique_terms, *chunk],
-                ).fetchall()
-                rows_out.extend(
-                    (int(row["doc_id"]), str(row["term"]), int(row["tf"]))
-                    for row in rows
-                )
+            if not ids:
+                return []
+            for term_chunk in _chunks(unique_terms, 500):
+                term_placeholders = ",".join("?" for _ in term_chunk)
+                for id_chunk in _chunks(ids, 400):
+                    id_placeholders = ",".join("?" for _ in id_chunk)
+                    rows = connection.execute(
+                        f"""
+                        SELECT doc_id, term, tf FROM postings
+                        WHERE term IN ({term_placeholders}) AND doc_id IN ({id_placeholders})
+                        """,
+                        [*term_chunk, *id_chunk],
+                    ).fetchall()
+                    rows_out.extend(
+                        (int(row["doc_id"]), str(row["term"]), int(row["tf"]))
+                        for row in rows
+                    )
         return rows_out
 
     def corpus_stats(self) -> tuple[int, float]:
