@@ -152,15 +152,16 @@ Each file is read inside its own guards; one bad file never aborts the scan.
 | --- | --- |
 | `empty_file` | 0 bytes, whitespace-only, no searchable words, or a document with no extractable text (e.g. a scanned PDF) |
 | `binary_file` | NUL byte or >30% non-text control bytes after the BOM check, or an unreadable PDF/DOCX container |
-| `permission_denied` | `[Errno 13]` while opening |
-| `unreadable_encoding` | a BOM was present but decoding failed at every fallback |
+| `permission_denied` | `[Errno 13]` while inspecting or opening |
+| `unreadable_encoding` | a declared BOM could not be decoded |
 | `file_too_large` | above the 10 MB limit |
 | `broken_symlink` | link target is missing |
-| `io_error` | any other `OSError` / directory race |
+| `io_error` | any other `OSError`, directory race, or symlink resolving outside the indexed folder |
 
-BOM detection order is UTF-32 → UTF-16 → UTF-8 → binary sniff. That matters:
-valid UTF-16 notes contain NUL bytes in ASCII text and would be wrongly rejected
-by a naive binary check.
+BOM checks run before the binary sniff. UTF-32 is tested before UTF-16
+because `b"\xff\xfe"` is a prefix of the UTF-32-LE BOM, and valid UTF-16
+notes contain NUL bytes in ASCII text and would be wrongly rejected by a naive
+binary check.
 
 All skips are persisted and shown in the UI's **folder health** drawer.
 
