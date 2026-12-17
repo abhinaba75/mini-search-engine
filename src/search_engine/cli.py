@@ -160,7 +160,10 @@ def cmd_index(args: argparse.Namespace) -> int:
     if not folder.is_dir():
         return _fail(f"folder not found or not a directory: {folder}")
 
-    engine = _engine(args.db)
+    try:
+        engine = _engine(args.db)
+    except Exception as exc:  # noqa: BLE001 - the CLI must never dump a traceback
+        return _fail(f"could not open the index at {args.db}: {exc}")
     try:
         stats = engine.index_folder(str(folder.resolve()), incremental=not args.full)
     except OSError as exc:
@@ -173,8 +176,8 @@ def cmd_index(args: argparse.Namespace) -> int:
 
 
 def cmd_search(args: argparse.Namespace) -> int:
-    engine = _engine(args.db)
     try:
+        engine = _engine(args.db)
         stats = engine.get_stats()
     except Exception as exc:  # noqa: BLE001
         return _fail(f"could not read the index at {args.db}: {exc}")
@@ -195,8 +198,8 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 
 def cmd_stats(args: argparse.Namespace) -> int:
-    engine = _engine(args.db)
     try:
+        engine = _engine(args.db)
         stats = engine.get_stats()
     except Exception as exc:  # noqa: BLE001
         return _fail(f"could not read the index at {args.db}: {exc}")
@@ -220,7 +223,10 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
     from .api import create_app
 
-    engine = _engine(args.db)
+    try:
+        engine = _engine(args.db)
+    except Exception as exc:  # noqa: BLE001 - the CLI must never dump a traceback
+        return _fail(f"could not open the index at {args.db}: {exc}")
 
     if args.folder:
         folder = Path(args.folder).expanduser()
