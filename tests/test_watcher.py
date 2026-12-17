@@ -22,3 +22,13 @@ def test_ordinary_notes_and_hidden_directories_are_treated_as_expected() -> None
     assert _ignored("/notes/ranking.md") is False
     assert _ignored("/notes/node_modules/pkg/readme.txt") is True
     assert _ignored("/notes/.cache/note.txt") is True
+
+
+def test_hidden_ancestor_of_the_watched_folder_is_not_ignored(tmp_path) -> None:
+    folder = tmp_path / ".notes"
+    folder.mkdir()
+    note = folder / "ranking.md"
+    note.write_text("search note", encoding="utf-8")
+
+    assert _ignored(str(note), root=str(folder)) is False
+    assert _ignored(str(folder / ".cache" / "note.txt"), root=str(folder)) is True
