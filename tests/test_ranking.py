@@ -136,3 +136,46 @@ def test_filename_boost_ignores_stems_not_in_the_query() -> None:
         filename_stems={"ranking"},
     )
     assert result.title_boost == 0.0
+
+
+def test_filename_boost_sums_distinct_matching_stems() -> None:
+    result = score_document(
+        n_docs=5,
+        doc_length=20,
+        avg_doc_length=20,
+        terms=[
+            TermStats(term="search", stem="search", tf=1, df=2),
+            TermStats(term="ranking", stem="rank", tf=1, df=4),
+        ],
+        filename_stems={"search", "rank"},
+    )
+    expected = 0.5 * (lucene_idf(5, 2) + lucene_idf(5, 4))
+    assert result.title_boost == pytest.approx(expected)
+
+
+def test_multiple_phrases_add_their_boosts() -> None:
+    result = score_document(
+        n_docs=5,
+        doc_length=20,
+        avg_doc_length=20,
+        terms=[TermStats(term="search", stem="search", tf=1, df=2)],
+        phrases=[
+            PhraseStats(text="search engine", occurrences=2, token_count=2),
+            PhraseStats(text="inverted index", occurrences=1, token_count=2),
+        ],
+    )
+    assert result.phrase_boost == pytest.approx(3.0)
+
+
+def test_repeated_stems_add_only_one_term_contribution() -> None:
+    result = score_document(
+        n_docs=5,
+        doc_length=20,
+        avg_doc_length=20,
+        terms=[
+            TermStats(term="search", stem="search", tf=1, df=2),
+            TermStats(term="search", stem="search", tf=4, df=2),
+        ],
+    )
+    assert len(result.contributions) == 1
+    assert result.contributions[0].tf == 1
