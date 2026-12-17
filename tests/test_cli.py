@@ -97,3 +97,40 @@ def test_cli_reports_a_corrupt_database_cleanly(
 
     assert main(["serve", "--db", str(db)]) == 1
     assert "could not open the index" in capsys.readouterr().err
+
+
+def test_cli_stats_before_index_explains_how_to_start(tmp_path: Path, capsys) -> None:
+    db = str(tmp_path / "missing.db")
+    assert main(["stats", "--db", db]) == 1
+    out = capsys.readouterr().out
+    assert "No index yet" in out
+    assert "Run: mini-search index <folder>" in out
+
+
+def test_cli_search_limit_zero_is_clamped_to_one_hit(
+    tmp_path: Path, notes_folder: Path, capsys
+) -> None:
+    db = str(tmp_path / "limit.db")
+    assert main(["index", str(notes_folder), "--db", db]) == 0
+    capsys.readouterr()
+
+    assert main(["search", "search", "--db", db, "--limit", "0"]) == 0
+    out = capsys.readouterr().out
+    assert " 1. alpha.txt" in out
+    assert " 2. " not in out
+
+
+def test_cli_index_reports_skipped_files(
+    tmp_path: Path, capsys
+) -> None:
+    folder = tmp_path / "mixed"
+    folder.mkdir()
+    (folder / "good.txt").write_text("search note", encoding="utf-8")
+    (folder / "empty.txt").write_bytes(b"")
+    db = str(tmp_path / "mixed.db")
+
+    assert main(["index", str(folder), "--db", db]) == 0
+    out = capsys.readouterr().out
+    assert "Skipped files (1)" in out
+    assert "empty_file" in out
+    assert "empty.txt" in out
