@@ -19,6 +19,7 @@ import html
 import io
 import re
 import zipfile
+import zlib
 from html.parser import HTMLParser
 
 HTML_EXTENSIONS = frozenset({".html", ".htm", ".xhtml"})
@@ -210,7 +211,17 @@ def extract_docx(raw: bytes, max_bytes: int) -> str:
                     "Word document body expands beyond the extraction limit.",
                 )
             xml = archive.read(info)
-    except zipfile.BadZipFile as exc:
+    except ExtractionError:
+        raise
+    except (
+        zipfile.BadZipFile,
+        zipfile.LargeZipFile,
+        OSError,
+        EOFError,
+        RuntimeError,
+        ValueError,
+        zlib.error,
+    ) as exc:
         raise ExtractionError("binary_file", "Not a readable DOCX archive.") from exc
 
     text = _DOCX_INLINE_BREAK.sub(_DOCX_BREAK_RUN, xml.decode("utf-8", "replace"))
