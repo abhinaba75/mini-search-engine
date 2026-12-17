@@ -6,7 +6,7 @@ import difflib
 from collections.abc import Sequence
 
 from .query_parser import parse_query
-from .textproc import stem
+from .textproc import stem, tokenize_words
 
 DEFAULT_SCORE_CUTOFF = 72.0
 
@@ -28,6 +28,21 @@ def _closest(term: str, vocabulary: Sequence[str], cutoff: float) -> str | None:
         return match[0] if match else None
 
 
+def _correct_word(
+    word: str,
+    known: set[str],
+    vocabulary: Sequence[str],
+    cutoff: float,
+) -> tuple[str, bool]:
+    key = stem(word)
+    if key in known:
+        return word, False
+    match = _closest(key, vocabulary, cutoff)
+    if match:
+        return match, True
+    return word, False
+
+
 def suggest_query(
     raw_query: str,
     vocabulary: Sequence[str],
@@ -36,23 +51,30 @@ def suggest_query(
 ) -> str | None:
     """Correct unknown words against indexed stems; return None if unchanged."""
     parsed = parse_query(raw_query)
-    words = parsed.scoring_terms()
-    if not words or not vocabulary:
+    if not parsed.scoring_terms() or not vocabulary:
         return None
 
     known = set(vocabulary)
-    suggestion: list[str] = []
     changed = False
-    for word in words:
-        key = stem(word)
-        if key in known:
-            suggestion.append(word)
-            continue
-        match = _closest(key, vocabulary, score_cutoff)
-        if match:
-            suggestion.append(match)
-            changed = True
-        else:
-            suggestion.append(word)
 
-    return " ".join(suggestion) if changed else None
+    def correct(word: str) -> str:
+        nonlocal changed
+        corrected, was_changed = _correct_word(word, known, vocabulary, score_cutoff)
+        changed = changed or was_changed
+        return corrected
+
+    parts: list[str] = []
+    for phrase in parsed.phrases:
+        words = [correct(word) for word in tokenize_words(phrase)]
+        if words:
+            parts.append(f'"{" ".join(words)}"')
+    for term in parsed.terms:
+        parts.append(correct(term))
+    for phrase in parsed.excluded_phrases:
+        words = [correct(word) for word in tokenize_words(phrase)]
+        if words:
+            parts.append(f'-\"{" ".join(words)}\"')
+    for term in parsed.excluded_terms:
+        parts.append(f"-{correct(term)}")
+
+    return " ".join(parts) if changed and parts else None
