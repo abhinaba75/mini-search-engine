@@ -181,3 +181,54 @@ def test_delete_index_without_an_index_reports_zero_freed_bytes(client) -> None:
     assert deleted.status_code == 200
     assert deleted.json() == {"deleted": True, "freed_bytes": 0}
     assert test_client.get("/api/health").json() == {"status": "ok", "indexed": False}
+
+
+def test_delete_index_returns_501_when_engine_cannot_delete() -> None:
+    service = MockSearchEngine()
+    service.delete_database = None  # type: ignore[method-assign]
+    app = create_app(service)
+    with TestClient(app) as test_client:
+        response = test_client.delete("/api/index")
+    assert response.status_code == 501
+    assert "does not support deleting" in response.json()["detail"]
+
+
+def test_watcher_returns_409_when_it_cannot_start(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    service = MockSearchEngine()
+    app = create_app(service)
+    with TestClient(app) as test_client:
+        test_client.post("/api/index", json={"folder_path": str(folder)})
+        service.start_watching = lambda: False  # type: ignore[method-assign]
+        unavailable = test_client.post("/api/watcher", json={"enabled": True})
+        assert unavailable.status_code == 409
+        assert "unavailable" in unavailable.json()["detail"]
+
+        def fail_to_start() -> bool:
+            raise RuntimeError("observer failed")
+
+        service.start_watching = fail_to_start  # type: ignore[method-assign]
+        failed = test_client.post("/api/watcher", json={"enabled": True})
+        assert failed.status_code == 409
+        assert "could not start" in failed.json()["detail"]
+
+
+def test_search_failure_returns_a_safe_warning(tmp_path: Path) -> None:
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    service = MockSearchEngine()
+    app = create_app(service)
+    with TestClient(app) as test_client:
+        test_client.post("/api/index", json={"folder_path": str(folder)})
+
+        def fail_search(*args, **kwargs):
+            raise RuntimeError("broken index")
+
+        service.search = fail_search  # type: ignore[method-assign]
+        response = test_client.get("/api/search", params={"q": "bm25"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total_hits"] == 0
+    assert "Search failed safely" in body["warning"]
+    assert "broken index" in body["warning"]
