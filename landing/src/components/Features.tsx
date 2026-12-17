@@ -115,7 +115,8 @@ export function Features() {
             title="The formats your folder actually holds."
           >
             Markdown and plain text, PDFs, Word documents, HTML and more than twenty source
-            languages. One recursive scan, one index, no converters to install.
+            languages. One recursive scan, one index, no converters to install. Word tabs and
+            line breaks stay word separators, and password-protected PDFs are reported clearly.
             <div className="mt-4 flex flex-wrap gap-1.5">
               {FORMAT_CHIPS.map((extension) => (
                 <span
@@ -158,7 +159,8 @@ export function Features() {
             title="Messy folders are the point."
           >
             Broken symlinks, empty files, odd encodings and permission errors are skipped one at
-            a time, each with a reason you can read.
+            a time, each with a reason you can read. A corrupt index reports a clean error, and
+            the live watcher ignores its own database, sidecars and hidden folders.
             <div className="flex flex-wrap gap-1.5">
               {["empty_file", "binary_file", "broken_symlink"].map((reason) => (
                 <span

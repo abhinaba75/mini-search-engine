@@ -1,9 +1,9 @@
 export const REPO = "https://github.com/abhinaba75/mini-search-engine";
 export const RELEASES = `${REPO}/releases`;
-export const LATEST = `${REPO}/releases/tag/v1.1.4`;
-export const VERSION = "v1.1.4";
+export const LATEST = `${REPO}/releases/tag/v1.1.5`;
+export const VERSION = "v1.1.5";
 
-const ASSET = `${REPO}/releases/download/v1.1.4`;
+const ASSET = `${REPO}/releases/download/v1.1.5`;
 
 export type Platform = {
   id: string;
@@ -56,7 +56,7 @@ export const CHECKSUMS = `${ASSET}/SHA256SUMS.txt`;
 
 export const STATS = [
   { value: "0", label: "network requests at runtime" },
-  { value: "180", label: "tests in the suite" },
+  { value: "220", label: "tests in the suite" },
   { value: "82 ms", label: "P50 search at 500 notes" },
   { value: "1", label: "SQLite file is the index" },
 ];
@@ -95,20 +95,36 @@ export const FAQS = [
     a: "Only what you typed, and that is deliberate. Matching is lexical: BM25 over stemmed terms. A search for car will not find automobile, and an exact phrase needs the words in that order. Semantic search is the documented next step, not a hidden switch.",
   },
   {
+    q: "What happens when I make a typo?",
+    a: "The engine suggests a corrected query from the indexed vocabulary and labels it Did you mean? in the UI, CLI and API. The suggestion keeps quoted phrases, -exclusions, clause order, and the spelling and accents of words the index already knows. Your original query still runs, and gibberish below the similarity cutoff gets no suggestion.",
+  },
+  {
     q: "Can it index PDFs, Word files and source code?",
-    a: "Yes. HTML has its tags and scripts stripped, DOCX text is read from word/document.xml, PDF text comes from pypdf, and source code is read verbatim. Images and scanned PDFs contain no extractable text and are reported as skipped rather than OCR'd.",
+    a: "Yes. HTML has its tags and scripts stripped, DOCX text is read from word/document.xml with tabs and line breaks kept as word separators, PDF text comes from pypdf, and source code is read verbatim. Password-protected PDFs are skipped with a clear message. Images and scanned PDFs contain no extractable text and are reported as skipped rather than OCR'd.",
   },
   {
     q: "Where does the index live?",
-    a: "In .index/mini_search.db beside the folder you indexed when you run the CLI or browser mode. The desktop app keeps it in your platform's per-user application data directory. Click Delete database in the Library sidebar, delete the file manually, or pass --db to start a clean index; your notes are never modified.",
+    a: "In .index/mini_search.db beside the folder you indexed when you run the CLI or browser mode. The desktop app keeps it in your platform's per-user application data directory. Set MINI_SEARCH_DB to choose another path for the CLI or API. Click Delete database in the Library sidebar, delete the file manually, or pass --db to start a clean index; your notes are never modified. If the database is corrupt, CLI commands report a clear error and exit with status 1 instead of a traceback.",
+  },
+  {
+    q: "Does the watcher wake itself up?",
+    a: "No. It ignores the active database plus its WAL, SHM and journal sidecars, hidden files and folders below the watched root, and cache or dependency folders such as node_modules and __pycache__. A watched folder can still live inside a hidden parent such as ~/.notes; only hidden folders inside the root are ignored. New, moved and deleted subdirectories trigger the same debounced re-index as file changes.",
   },
   {
     q: "What happens with a messy folder?",
     a: "Each file is read inside its own guards, so one bad file never aborts a scan. UTF-16 and UTF-32 byte order marks are detected before the binary check, encodings fall back in order, and every skip is recorded with one of seven reasons and shown in the Folder Health view.",
   },
   {
+    q: "Can I use it from a script?",
+    a: "Yes. The CLI and REST API share the same engine, and both read MINI_SEARCH_DB to choose the index file. The API also reads MINI_SEARCH_FRONTEND to serve an alternative web UI. The README lists every endpoint, including DELETE /api/index to remove the database and its sidecars, and interactive API docs are at /docs.",
+  },
+  {
     q: "How large can the folder get?",
     a: "The published benchmark indexes 2,000 synthetic notes in 12.5 seconds at 39 MB, with a 137 ms P50 search. One folder is active at a time; re-indexing a different folder replaces the collection. Above personal-note scale, a vector store and different storage would be the right redesign.",
+  },
+  {
+    q: "Which Python versions are tested?",
+    a: "Python 3.10 or newer. CI runs the test suite on Python 3.10, 3.11 and 3.12 for every push to main and every pull request. The suite has 220 tests.",
   },
   {
     q: "Is it really open source?",

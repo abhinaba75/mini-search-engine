@@ -24,6 +24,21 @@ The demo folder contains 25 topical notes, six tricky-but-valid files
 dense/sparse ranking pair) and five files that a resilient reader must skip
 and explain (empty, whitespace-only, fake PNG, chmod-000, broken symlink).
 
+## What's new in v1.1.5
+
+- "Did you mean?" suggestions keep quotes, exclusions, clause order, and the
+  spelling and accents of known words. Exclusion-only queries get suggestions too.
+- Password-protected PDFs are skipped with a clear message, and Word tabs and
+  line breaks stay word separators instead of joining adjacent words.
+- The watcher ignores the index database, its WAL/SHM/journal sidecars, hidden
+  folders below the watched root, and cache or dependency folders. A watched
+  root inside a hidden parent such as `~/.notes` still works.
+- The CLI reports a corrupt database with a clear error and exit status 1
+  instead of a traceback.
+- The README documents `MINI_SEARCH_DB`, `MINI_SEARCH_FRONTEND` and every REST
+  endpoint, including `DELETE /api/index`. CI runs the 220-test suite on Python
+  3.10, 3.11 and 3.12.
+
 ## What gets indexed
 
 The reader accepts these files recursively and ignores everything else:
