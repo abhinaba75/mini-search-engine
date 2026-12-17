@@ -76,3 +76,24 @@ def test_full_rebuild_indexes_every_file(tmp_path: Path, notes_folder: Path, cap
     rebuilt = capsys.readouterr().out
     assert "indexed 4" in rebuilt
     assert "unchanged 0" in rebuilt
+
+
+def test_cli_reports_a_corrupt_database_cleanly(
+    tmp_path: Path, notes_folder: Path, capsys
+) -> None:
+    db = tmp_path / "corrupt.db"
+    db.write_bytes(b"this is not a sqlite database")
+
+    assert main(["search", "search", "--db", str(db)]) == 1
+    err = capsys.readouterr().err
+    assert "could not read the index" in err
+    assert "Traceback" not in err
+
+    assert main(["stats", "--db", str(db)]) == 1
+    assert "could not read the index" in capsys.readouterr().err
+
+    assert main(["index", str(notes_folder), "--db", str(db)]) == 1
+    assert "could not open the index" in capsys.readouterr().err
+
+    assert main(["serve", "--db", str(db)]) == 1
+    assert "could not open the index" in capsys.readouterr().err
