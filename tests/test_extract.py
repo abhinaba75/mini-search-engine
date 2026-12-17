@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import io
+import struct
 import zipfile
 from pathlib import Path
 
@@ -189,3 +190,20 @@ def test_password_protected_pdf_is_skipped_with_a_clear_detail(tmp_path: Path) -
     assert result.documents == []
     assert _skip_reasons(result) == {"locked.pdf": "io_error"}
     assert "password-protected" in result.skipped[0].detail
+
+
+def test_docx_with_corrupt_compressed_body_is_skipped(tmp_path: Path) -> None:
+    raw = bytearray(_docx_bytes("Ranking notes"))
+    name_at = raw.find(b"word/document.xml")
+    name_len, extra_len = struct.unpack_from("<HH", raw, name_at - 30 + 26)
+    data_start = name_at + name_len + extra_len
+    raw[data_start + 5] ^= 0xFF
+
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "broken-compressed.docx").write_bytes(bytes(raw))
+
+    result = scan_folder(folder)
+
+    assert result.documents == []
+    assert _skip_reasons(result) == {"broken-compressed.docx": "binary_file"}
