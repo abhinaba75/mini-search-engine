@@ -107,7 +107,8 @@ class Storage:
         except OSError:
             return False
 
-    def _sidecar_paths(self) -> tuple[Path, ...]:
+    def sidecar_paths(self) -> tuple[Path, ...]:
+        """Return the database path and its WAL, SHM and journal sidecars."""
         base = str(self.db_path)
         return (
             self.db_path,
@@ -140,7 +141,7 @@ class Storage:
         if str(self.db_path) == ":memory:":
             return 0
         total = 0
-        for path in self._sidecar_paths():
+        for path in self.sidecar_paths():
             try:
                 total += path.stat().st_size
             except OSError:
@@ -152,7 +153,7 @@ class Storage:
         if str(self.db_path) == ":memory:":
             return 0
         freed = 0
-        for path in self._sidecar_paths():
+        for path in self.sidecar_paths():
             try:
                 size = path.stat().st_size
             except OSError:
