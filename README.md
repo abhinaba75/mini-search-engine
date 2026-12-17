@@ -65,7 +65,7 @@ they are unsigned, so verify them against `SHA256SUMS.txt` before running.
 | Error handling | Ordered reader (symlink → size/empty → BOM-aware binary sniff → encoding cascade → per-file OS errors), visible folder-health drawer, and an FTS5 parser that cannot crash on user punctuation |
 | Simple, usable UI | One command, one page; instant debounced search, relevance bars, score explainer, skipped-files drawer, `/` and `Esc` shortcuts, watcher toggle |
 | Input & output | Folder path + one-click re-index; 0–100% normalized relevance and positive raw BM25; exact, escaped previews |
-| Demo & explanation | A ~200-line ranking module with the formula in the code, per-hit evidence, and a deterministic messy corpus for the live walkthrough |
+| Demo & explanation | A small, readable ranking module with the formula in the code, per-hit evidence, and a deterministic messy corpus for the live walkthrough |
 
 ## Architecture
 
@@ -212,11 +212,12 @@ src/search_engine/
   api.py            7 REST endpoints, the index reset + static frontend
   mock_engine.py    deterministic mock for API/UI development
   cli.py            index / search / serve / stats
-frontend/           index.html, styles.css, app.js (no build step)
+frontend/           index.html, styles.css, app.js, desktop.js (no build step)
+desktop/            native desktop wrapper, packaging and runtime self-test
 scripts/            deterministic demo corpus generator
 tests/              pytest suite: parser safety, IDF boundary, BOM, XSS, API, CLI, extraction
 benchmarks/         indexing throughput + P50/P95 latency
-docs/slides.md      7-slide Marp deck for the presentation
+docs/slides.md      Marp demo deck for the presentation
 SPEC.md              frozen functional/technical specification
 AGENTS.md            file-ownership matrix used during the parallel build
 ```
@@ -247,10 +248,11 @@ Test coverage highlights:
 - positive IDF on one-file and five-file corpora, tf saturation, length penalty
 - UTF-16/UTF-32 BOM decoding, Latin-1 fallback, fake PNG, empty files,
   permission denial, broken symlinks, oversized files
+- HTML, DOCX and PDF extraction, including encrypted PDFs and corrupt archives
 - `<script>` escaping and "only `<mark>` tags are emitted"
 - incremental re-index, pruning of deleted files and of files that become unreadable
 - live watchdog re-indexing
-- all seven REST endpoints, 400/404/409 paths, limit clamping, pagination
+- all seven REST endpoints, 400/404/409/501 paths, limit clamping, pagination
 - CLI index/search/stats and the generated demo corpus end to end
 
 ## Design decisions and limits
