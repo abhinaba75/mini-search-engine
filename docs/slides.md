@@ -3,14 +3,14 @@ marp: true
 theme: default
 paginate: true
 title: Mini Search Engine
-description: A local, explainable search engine over a folder of text notes
+description: A local, explainable search engine over a folder of notes and documents
 ---
 
 # Mini Search Engine
 
-**A local, explainable search engine over a folder of text notes**
+**A local, explainable search engine over a folder of notes and documents**
 
-SQLite FTS5 + Lucene BM25 · FastAPI · zero-build web UI · Python 3.12
+SQLite FTS5 + Lucene BM25 · FastAPI · zero-build web UI · Python 3.10+
 
 <!-- 3-minute live demo + viva deck -->
 
@@ -18,7 +18,7 @@ SQLite FTS5 + Lucene BM25 · FastAPI · zero-build web UI · Python 3.12
 
 ## 1. Problem & rubric coverage
 
-- **Input:** a folder of messy text notes; words, `"exact phrases"`, `-exclude`
+- **Input:** a folder of messy notes and documents; words, `"exact phrases"`, `-exclude`
 - **Output:** ranked results with 0–100% relevance, positive BM25 scores, highlighted previews
 - **Error handling:** empty, binary, bad-encoding, permission-denied, symlink and malformed-query cases never crash
 - **UI:** one command, one page, instant search, score explainer, skipped-files drawer
@@ -83,7 +83,7 @@ Lucene IDF stays positive: `N=1, df=1, tf=3, dl=10` → **0.4521**.
 
 1. Path & symlink hygiene — broken symlink, permission denied, I/O error
 2. Size guard — > 10 MB skipped; 0-byte / whitespace-only → `empty_file`
-3. **BOM check before NUL check** — UTF-32 → UTF-16 → binary sniff (control-byte ratio)
+3. **BOM check before NUL check** — UTF-32/UTF-8/UTF-16 → binary sniff (control-byte ratio)
 4. Encoding cascade — `utf-8-sig` → charset-normalizer → latin-1
 5. Every skip persisted as `{reason, detail}` and shown in the folder-health drawer
 
@@ -106,7 +106,7 @@ Measured in the build workspace: Python 3.12.3, SQLite 3.45.1.
 | 500   | 3.07    | 162.9   | 82.19  | 91.93  | 399.8    | 9.55  |
 | 2000  | 12.52   | 159.7   | 136.78 | 145.96 | 1599.9   | 39.16 |
 
-- **138 tests pass**: parser safety, positive-IDF boundary, UTF-16/BOM, binary disguise, permission denial, XSS escaping, incremental pruning, watcher, API contracts, CLI and the end-to-end demo corpus
+- **Test suite covers**: parser safety, positive-IDF boundary, UTF-16/BOM, binary disguise, permission denial, XSS escaping, HTML/DOCX/PDF extraction, incremental pruning, watcher, API contracts, CLI and the end-to-end demo corpus
 - The query mix deliberately includes broad near-match-all queries, so P50/P95 are conservative
 - Reproduce: `python benchmarks/bench_scale.py` · `pytest -q`
 
@@ -129,7 +129,7 @@ Backup: 90-second screen recording of the same sequence.
 **Honest limits**
 
 - Lexical matching cannot bridge unseen synonyms: `car` ≠ `automobile`
-- Text notes only; no PDF/Office extraction
+- Notes, HTML, Word (`.docx`), PDFs and source code are indexed; images and scanned PDFs need OCR, which is not bundled
 - Ranking tuned for small personal corpora; single-node SQLite index
 
 **Next steps**
