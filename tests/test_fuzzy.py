@@ -23,3 +23,13 @@ def test_suggestions_keep_quotes_and_exclusions() -> None:
     assert suggest_query('"serch engine"', vocabulary) == '"search engine"'
     assert suggest_query("serch -drat", vocabulary) == "search -draft"
     assert suggest_query('"search engine" -draft', vocabulary) is None
+
+
+def test_score_cutoff_controls_whether_a_suggestion_appears() -> None:
+    assert suggest_query("serch", ["search"], score_cutoff=99) is None
+    assert suggest_query("serch", ["search"], score_cutoff=50) == "search"
+
+
+def test_unknown_word_without_a_close_match_stays_unchanged() -> None:
+    assert suggest_query("zzzzzz", ["search", "engine"]) is None
+    assert suggest_query("zzzzzz search", ["search", "engine"]) is None
